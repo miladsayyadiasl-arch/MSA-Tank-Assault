@@ -121,14 +121,15 @@ public final class MainActivity extends Activity {
     }
 
     private void showGameMenu() {
-        final String[] items = {"تنظیمات", "راهنمای بازی", "درباره سازنده", "صفحه بازی در مایکت"};
+        final String[] items = {"تنظیمات", "راهنمای بازی", "درباره سازنده", "صفحه بازی در مایکت", "ثبت نظر در مایکت"};
         new AlertDialog.Builder(this)
             .setTitle("مانی تانک سوار")
             .setItems(items, (dialog, which) -> {
                 if (which == 0) showSettings();
                 else if (which == 1) showHelp();
                 else if (which == 2) showAbout();
-                else openMyketPage();
+                else if (which == 3) openMyketPage();
+                else openMyketComment();
             })
             .setNegativeButton("بستن", null)
             .show();
@@ -198,18 +199,31 @@ public final class MainActivity extends Activity {
     }
 
     private void openMyketPage() {
-        Uri myketUri = Uri.parse("myket://details?id=" + getPackageName());
-        Intent myketIntent = new Intent(Intent.ACTION_VIEW, myketUri);
+        openMyketUri("myket://details?id=" + getPackageName());
+    }
+
+    private void openMyketComment() {
+        openMyketUri("myket://comment?id=" + getPackageName());
+    }
+
+    private void openMyketUri(String uri) {
+        Intent myketIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
         myketIntent.setPackage("ir.mservices.market");
         try {
-            startActivity(myketIntent);
-        } catch (Exception notInstalled) {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://myket.ir/app/" + getPackageName())));
-            } catch (Exception unavailable) {
-                Toast.makeText(this, "امکان باز کردن صفحه مایکت وجود ندارد.", Toast.LENGTH_SHORT).show();
+            if (myketIntent.resolveActivity(getPackageManager()) != null) {
+                startActivity(myketIntent);
+                return;
             }
+        } catch (Exception ignored) {
+            // Continue to the official web fallback below.
+        }
+
+        try {
+            Intent webIntent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://myket.ir/app/" + getPackageName()));
+            startActivity(webIntent);
+        } catch (Exception unavailable) {
+            Toast.makeText(this, "امکان باز کردن صفحه مایکت وجود ندارد.", Toast.LENGTH_SHORT).show();
         }
     }
 
