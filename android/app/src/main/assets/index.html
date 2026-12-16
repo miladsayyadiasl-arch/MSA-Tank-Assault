@@ -140,7 +140,7 @@ footer{margin-top:30px;color:#7f9180;font-size:11px;line-height:1.6}
     for(const k of Object.keys(equipmentCosts)){
       const installed=save.equipment.includes(k), button=$('kit-'+k+'-buy');
       $('kit-'+k+'-state').textContent=installed?'نصب‌شده · فعال':'نصب نشده';
-      button.textContent=installed?'نصب‌شده':'INSTALL · '+equipmentCosts[k]+' COINS';
+      button.textContent=installed?'نصب‌شده':'نصب · '+equipmentCosts[k]+' سکه';
       button.disabled=installed||save.coins<equipmentCosts[k];
     }
     for(const k of Object.keys(costs)){
