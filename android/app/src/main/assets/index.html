@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a17">
+<title>مانی تانک سوار — کمپین</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#344b35 0,#17251d 48%,#0b120f 100%);color:#eef2e7;font-family:Arial,sans-serif}
+main{width:min(920px,100%);margin:auto;padding:28px 18px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+.brand{font-weight:900;letter-spacing:.14em;font-size:clamp(22px,5vw,36px)}.sub{color:#aab99f;font-size:12px;letter-spacing:.2em;margin-top:6px}
+.pill{border:1px solid #718466;border-radius:999px;padding:8px 12px;color:#d9e8ca;font-size:11px;white-space:nowrap}
+.hero{border:1px solid #718466;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,rgba(10,18,12,.94) 0%,rgba(10,18,12,.78) 46%,rgba(10,18,12,.2) 100%),url('./tank-assault-menu.webp') 52% center/cover no-repeat;padding:clamp(22px,5vw,42px);min-height:390px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 18px 55px #0008}
+.kicker{color:#c3d49a;font-size:11px;font-weight:bold;letter-spacing:.2em}.hero h1{font-size:clamp(32px,8vw,58px);line-height:.98;margin:14px 0 12px;text-transform:uppercase}.hero p{color:#c4cfbd;max-width:560px;line-height:1.55}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.btn{display:inline-block;text-decoration:none;background:#b8c68a;color:#182117;padding:14px 20px;border-radius:11px;font-weight:900;letter-spacing:.04em}.note{font-size:12px;color:#9eae99;margin-top:12px}
+h2{font-size:18px;margin:30px 0 14px}.missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.mission{background:#17231b;border:1px solid #3b4b38;border-radius:14px;padding:16px;min-height:130px}.mission.active{border-color:#a6bd75;background:linear-gradient(145deg,#2c3c28,#17231b)}.mission button{display:none;margin-top:12px;width:100%;border:0;border-radius:8px;padding:9px;background:#b8c68a;color:#182117;font-weight:900;cursor:pointer}.num{color:#b9ca8d;font-size:11px;letter-spacing:.12em}.mission h3{margin:12px 0 6px;font-size:15px}.mission p{margin:0;color:#9eae99;font-size:12px;line-height:1.4}.locked{opacity:.55}
+.garage{margin-top:30px;border:1px solid #53644b;border-radius:18px;background:#17251ddd;padding:18px}
+.garage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tank-card{background:#202f23;border:1px solid #46583f;border-radius:13px;padding:15px}
+.tank-card.selected{border-color:#c3d49a;box-shadow:inset 0 0 0 1px #c3d49a}
+.tank-card h3{margin:8px 0;font-size:16px}.tank-card p{margin:0 0 12px;color:#aab99f;font-size:12px;line-height:1.45}
+.tank-card button{width:100%;border:0;border-radius:9px;padding:11px;background:#b8c68a;color:#182117;font-weight:900;cursor:pointer}
+.tank-card button:disabled{background:#465044;color:#a0aa98;cursor:not-allowed}
+.tank-art{height:65px;display:flex;align-items:center;justify-content:center;font-size:40px;filter:drop-shadow(0 5px 5px #0008)}
+.upgrade{background:#202f23;border:1px solid #46583f;border-radius:13px;padding:15px}
+.upgrade h3{margin:0 0 7px;font-size:15px}.upgrade p{margin:0 0 12px;color:#aab99f;font-size:12px;line-height:1.45}
+.upgrade button{width:100%;border:0;border-radius:9px;padding:11px;background:#b8c68a;color:#182117;font-weight:900;cursor:pointer}
+.upgrade button:disabled{background:#465044;color:#a0aa98;cursor:not-allowed}
+.level{color:#d3e2ad;font-size:11px;letter-spacing:.08em;margin-bottom:8px}
+.garage-message{min-height:18px;color:#c3d49a;font-size:12px;margin-top:12px}
+footer{margin-top:30px;color:#7f9180;font-size:11px;line-height:1.6}
+@media(max-width:520px){main{padding:18px 13px 32px}.pill{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">مانی تانک سوار</div><button id="native-menu" type="button" onclick="if(window.TankNative){TankNative.showMenu();}" style="border:1px solid #718466;border-radius:10px;padding:9px 13px;background:#354a36;color:#eef2e7;font-weight:800;cursor:pointer">☰ منو</button><div class="sub">کمپین تک‌نفره</div></div><div class="pill">سکه: <strong id="coin-balance">0</strong></div></header>
+<section class="hero">
+<div class="kicker">عملیات ۰۱ · میدان تمرین</div>
+<h1>فرماندهی را به دست بگیر.<br>خط دفاعی را بشکن.</h1>
+<p>تانک خود را به میدان نبرد هدایت کنید، مواضع دشمن را نابود کنید و برای مأموریت‌های بعدی آماده شوید.</p>
+<div class="actions"><a class="btn" id="start-mission" href="./game.html">شروع مأموریت ۰۱</a><a class="btn" href="#garage" style="background:#354a36;color:#e8efdf">ورود به تعمیرگاه</a></div>
+<div class="note" id="campaign-status" aria-live="polite">مأموریت‌ها را کامل کنید، سکه بگیرید و عملیات بعدی را آزاد کنید. پیشرفت شما روی همین دستگاه ذخیره می‌شود.</div>
+</section>
+<h2>نقشه عملیات</h2>
+<section class="missions">
+<article class="mission active" id="mission-1"><div class="num" id="mission-1-state">مأموریت ۰۱ · آماده</div><h3>میدان تمرین</h3><p>با میدان نبرد آشنا شوید و موضع دشمن را نابود کنید.</p></article>
+<article class="mission locked" id="mission-2"><div class="num" id="mission-2-state">مأموریت ۰۲ · قفل</div><h3>حمله به پایگاه مرزی</h3><p>پایگاه مستحکم دشمن و مدافعان زرهی آن را پاکسازی کنید.</p><button id="launch-mission-2" type="button">اعزام · مأموریت ۰۲</button></article>
+<article class="mission locked" id="mission-3"><div class="num" id="mission-3-state">مأموریت ۰۳ · قفل</div><h3>نبرد زرهی</h3><p>شش موضع مستحکم و هشت تانک سنگین دشمن را نابود کنید.</p><button id="launch-mission-3" type="button" style="display:none">اعزام · مأموریت ۰۳</button></article>
+<article class="mission locked" id="mission-4"><div class="num" id="mission-4-state">مأموریت ۰۴ · قفل</div><h3>دژ بیابانی</h3><p>از تپه‌های شنی عبور کنید، از صخره‌ها پناه بگیرید و شش موضع دشمن را نابود کنید.</p><button id="launch-mission-4" type="button" style="display:none">اعزام · مأموریت ۰۴</button></article>
+<article class="mission locked" id="mission-5"><div class="num" id="mission-5-state">مأموریت ۰۵ · قفل</div><h3>فرماندهی جنگل</h3><p>از جنگل انبوه عبور کنید و شش موضع استتارشده را نابود کنید.</p><button id="launch-mission-5" type="button" style="display:none">اعزام · مأموریت ۰۵</button></article>
+<article class="mission locked" id="mission-6"><div class="num" id="mission-6-state">مأموریت ۰۶ · قفل</div><h3>گذرگاه کوهستانی</h3><p>از میان صخره‌های بلند پیشروی کنید و شش موضع دشمن را نابود کنید.</p><button id="launch-mission-6" type="button" style="display:none">اعزام · مأموریت ۰۶</button></article>
+<article class="mission locked" id="mission-7"><div class="num" id="mission-7-state">مأموریت ۰۷ · قفل</div><h3>جبهه یخ‌زده</h3><p>از گذرگاه برفی عبور کنید و شش موضع مستحکم را نابود کنید.</p><button id="launch-mission-7" type="button" style="display:none">اعزام · مأموریت ۰۷</button></article>
+<article class="mission locked" id="mission-8"><div class="num" id="mission-8-state">مأموریت ۰۸ · قفل</div><h3>محاصره شهری</h3><p>در خیابان‌های ویران شهر پیشروی کنید و شش موضع مستحکم را پاکسازی کنید.</p><button id="launch-mission-8" type="button" style="display:none">اعزام · مأموریت ۰۸</button></article>
+<article class="mission locked" id="mission-9"><div class="num" id="mission-9-state">مأموریت ۰۹ · قفل</div><h3>نفوذ آتشفشانی</h3><p>از میدان خاکستر و گدازه عبور کنید و نه مدافع دشمن را شکست دهید.</p><button id="launch-mission-9" type="button" style="display:none">اعزام · مأموریت ۰۹</button></article>
+<article class="mission locked" id="mission-10"><div class="num" id="mission-10-state">مأموریت ۱۰ · قفل</div><h3>یورش شبانه</h3><p>به بندر صنعتی زیر نور ماه یورش ببرید و ده مدافع را شکست دهید.</p><button id="launch-mission-10" type="button" style="display:none">اعزام · مأموریت ۱۰</button></article>
+</section>
+<section class="garage" id="garage">
+  <h2 style="margin-top:0">تعمیرگاه تانک</h2>
+  <h3 style="font-size:14px;color:#c3d49a;margin:16px 0 10px">ناوگان تانک‌ها</h3>
+  <div class="garage-grid">
+    <article class="tank-card selected" id="tank-standard"><div class="tank-art">🪖</div><h3>ام‌وان پیشاهنگ</h3><p>تانک آغازین متعادل با زره و تحرک مناسب.</p><div class="level">متعلق به شما · رایگان</div><button id="select-standard">فعال</button></article>
+    <article class="tank-card" id="tank-bastion"><div class="tank-art">🛡️</div><h3>باستیون سنگین</h3><p>زره سنگین؛ ۳۰ واحد زره بیشتر در شروع نبرد.</p><div class="level" id="bastion-status">۸۰ سکه</div><button id="select-bastion">خرید · ۸۰ سکه</button></article>
+    <article class="tank-card" id="tank-viper"><div class="tank-art">⚡</div><h3>وایپر تهاجمی</h3><p>تانک سبک تهاجمی با ۲۰٪ سرعت حرکت بیشتر.</p><div class="level" id="viper-status">۱۰۰ سکه</div><button id="select-viper">خرید · ۱۰۰ سکه</button></article>
+  </div>
+  <p style="color:#aab99f;font-size:12px;line-height:1.5">با سکه‌های کمپین تانک خود را ارتقا دهید. ارتقاها هنگام ورود به مأموریت به‌صورت خودکار اعمال می‌شوند.</p>
+  <div class="garage-grid">
+    <article class="upgrade"><div class="level" id="armor-level">زره · سطح ۰/۳</div><h3>زره تقویت‌شده</h3><p>در هر سطح، ۲۰ واحد به حداکثر زره تانک اضافه می‌شود.</p><button id="buy-armor">ارتقا · ۸۰ سکه</button></article>
+    <article class="upgrade"><div class="level" id="cannon-level">توپ · سطح ۰/۳</div><h3>توپ سنگین</h3><p>آسیب بیشتری به تانک‌ها و ساختمان‌های دشمن وارد کنید.</p><button id="buy-cannon">ارتقا · ۱۰۰ سکه</button></article>
+    <article class="upgrade"><div class="level" id="engine-level">موتور · سطح ۰/۳</div><h3>تقویت موتور</h3><p>در هر سطح، سرعت حرکت تانک ۱۰٪ افزایش می‌یابد.</p><button id="buy-engine">ارتقا · ۷۰ سکه</button></article>
+  </div>
+  <h3 style="font-size:14px;color:#c3d49a;margin:22px 0 10px">تجهیزات میدانی</h3>
+  <div class="garage-grid">
+    <article class="upgrade"><div class="level" id="kit-armor-state">نصب نشده</div><h3>زره جانبی</h3><p>صفحات زره جانبی؛ ۱۵ واحد زره بیشتر در شروع نبرد.</p><button id="kit-armor-buy">نصب · ۴۵ سکه</button></article>
+    <article class="upgrade"><div class="level" id="kit-cannon-state">نصب نشده</div><h3>لوله توپ بلند</h3><p>لوله بلندتر و تقویت‌شده برای توپ تانک.</p><button id="kit-cannon-buy">نصب · ۶۰ سکه</button></article>
+    <article class="upgrade"><div class="level" id="kit-engine-state">نصب نشده</div><h3>اگزوز تقویت‌شده</h3><p>مجموعه اگزوز دوگانه؛ ۸٪ سرعت حرکت بیشتر.</p><button id="kit-engine-buy">نصب · ۵۰ سکه</button></article>
+  </div>
+  <div class="garage-message" id="garage-message" aria-live="polite">ارتقاها و تجهیزات نصب‌شده روی همین دستگاه ذخیره می‌شوند.</div>
+</section>
+<footer>Independent Android-first game project. Your campaign save stays on this device. Garage upgrades are permanent and apply to every campaign mission.</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'tankAssaultCampaignSaveV1';
+  const costs = { armor:[80,140,220], cannon:[100,160,240], engine:[70,130,210] };
+  const tankCosts = { standard:0, bastion:80, viper:100 };
+  const equipmentCosts = { armor:45, cannon:60, engine:50 };
+  const faNames = { standard:'پیشاهنگ', bastion:'باستیون', viper:'وایپر', armor:'زره', cannon:'توپ', engine:'موتور' };
+  const fallback = { coins:0, unlockedMission:1, completedMissions:[], upgrades:{armor:0,cannon:0,engine:0}, ownedTanks:['standard'], selectedTank:'standard', equipment:[] };
+  let save = fallback;
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (p && typeof p === 'object') save = {
+      coins:Number.isFinite(p.coins)&&p.coins>=0?Math.floor(p.coins):0,
+      unlockedMission:Number.isInteger(p.unlockedMission)?Math.max(1,Math.min(10,p.unlockedMission)):1,
+      completedMissions:Array.isArray(p.completedMissions)?[...new Set(p.completedMissions.filter(n=>Number.isInteger(n)&&n>=1&&n<=10))]:[],
+      upgrades:{armor:0,cannon:0,engine:0,...(p.upgrades||{})},
+      ownedTanks:Array.isArray(p.ownedTanks)?[...new Set(['standard',...p.ownedTanks.filter(k=>['bastion','viper'].includes(k))])]:['standard'],
+      selectedTank:['standard','bastion','viper'].includes(p.selectedTank)?p.selectedTank:'standard',
+      equipment:Array.isArray(p.equipment)?[...new Set(p.equipment.filter(k=>['armor','cannon','engine'].includes(k)))]:[]
+    };
+  } catch (_) {}
+  for (const k of Object.keys(costs)) save.upgrades[k]=Number.isInteger(save.upgrades[k])?Math.max(0,Math.min(3,save.upgrades[k])):0;
+  const $ = id => document.getElementById(id);
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(_){ $('garage-message').textContent='ذخیره‌سازی در دستگاه در دسترس نیست.';}}
+  function render(){
+    $('coin-balance').textContent=String(save.coins);
+    if(save.completedMissions.includes(1)){
+      $('mission-1-state').textContent='مأموریت ۰۱ · کامل‌شده';
+      $('campaign-status').textContent='مأموریت ۰۱ کامل شد. جایزه ذخیره شد و مأموریت ۰۲ آزاد شد.';
+      $('start-mission').textContent='تکرار مأموریت ۰۱';
+    }
+    if(save.unlockedMission>=2){$('mission-2').classList.remove('locked');$('mission-2').classList.add('active');$('mission-2-state').textContent=save.completedMissions.includes(2)?'مأموریت ۰۲ · کامل‌شده':'مأموریت ۰۲ · آزاد';$('launch-mission-2').style.display='block';}
+    if(save.unlockedMission>=3){$('mission-3').classList.remove('locked');$('mission-3').classList.add('active');$('mission-3-state').textContent=save.completedMissions.includes(3)?'مأموریت ۰۳ · کامل‌شده':'مأموریت ۰۳ · آزاد';$('launch-mission-3').style.display='block';}
+    if(save.unlockedMission>=4){$('mission-4').classList.remove('locked');$('mission-4').classList.add('active');$('mission-4-state').textContent=save.completedMissions.includes(4)?'مأموریت ۰۴ · کامل‌شده':'مأموریت ۰۴ · آزاد';$('launch-mission-4').style.display='block';}
+    if(save.completedMissions.includes(2))$('campaign-status').textContent='مأموریت ۰۲ کامل شد. ۱۵۰ سکه دریافت کردید و مأموریت ۰۳ آزاد شد.';
+    if(save.completedMissions.includes(3))$('campaign-status').textContent='مأموریت ۰۳ کامل شد. ۲۰۰ سکه دریافت کردید و مأموریت ۰۴ آزاد شد.';
+    if(save.unlockedMission>=5){$('mission-5').classList.remove('locked');$('mission-5').classList.add('active');$('mission-5-state').textContent=save.completedMissions.includes(5)?'مأموریت ۰۵ · کامل‌شده':'مأموریت ۰۵ · آزاد';$('launch-mission-5').style.display='block';}
+    if(save.completedMissions.includes(4))$('campaign-status').textContent='مأموریت ۰۴ کامل شد. ۲۵۰ سکه دریافت کردید و مأموریت ۰۵ آزاد شد.';
+    if(save.completedMissions.includes(5))$('campaign-status').textContent='مأموریت ۰۵ کامل شد. ۳۰۰ سکه دریافت کردید و فصل دوم آزاد شد.';
+    if(save.unlockedMission>=6){$('mission-6').classList.remove('locked');$('mission-6').classList.add('active');$('mission-6-state').textContent=save.completedMissions.includes(6)?'مأموریت ۰۶ · کامل‌شده':'مأموریت ۰۶ · آزاد';$('launch-mission-6').style.display='block';}
+    if(save.completedMissions.includes(6))$('campaign-status').textContent='مأموریت ۰۶ کامل شد. ۳۵۰ سکه دریافت کردید و مأموریت ۰۷ آزاد شد.';
+    if(save.unlockedMission>=7){$('mission-7').classList.remove('locked');$('mission-7').classList.add('active');$('mission-7-state').textContent=save.completedMissions.includes(7)?'مأموریت ۰۷ · کامل‌شده':'مأموریت ۰۷ · آزاد';$('launch-mission-7').style.display='block';}
+    if(save.completedMissions.includes(7))$('campaign-status').textContent='مأموریت ۰۷ کامل شد. ۴۰۰ سکه دریافت کردید و فصل سوم آزاد شد.';
+    if(save.unlockedMission>=8){$('mission-8').classList.remove('locked');$('mission-8').classList.add('active');$('mission-8-state').textContent=save.completedMissions.includes(8)?'مأموریت ۰۸ · کامل‌شده':'مأموریت ۰۸ · آزاد';$('launch-mission-8').style.display='block';}
+    if(save.completedMissions.includes(8))$('campaign-status').textContent='مأموریت ۰۸ کامل شد. ۴۵۰ سکه دریافت کردید و مأموریت ۰۹ آزاد شد.';
+    if(save.unlockedMission>=9){$('mission-9').classList.remove('locked');$('mission-9').classList.add('active');$('mission-9-state').textContent=save.completedMissions.includes(9)?'مأموریت ۰۹ · کامل‌شده':'مأموریت ۰۹ · آزاد';$('launch-mission-9').style.display='block';}
+    if(save.completedMissions.includes(9))$('campaign-status').textContent='مأموریت ۰۹ کامل شد. ۵۰۰ سکه دریافت کردید و مأموریت ۱۰ آزاد شد.';
+    if(save.unlockedMission>=10){$('mission-10').classList.remove('locked');$('mission-10').classList.add('active');$('mission-10-state').textContent=save.completedMissions.includes(10)?'مأموریت ۱۰ · کامل‌شده':'مأموریت ۱۰ · آزاد';$('launch-mission-10').style.display='block';}
+    if(save.completedMissions.includes(10))$('campaign-status').textContent='مأموریت ۱۰ کامل شد. ۵۵۰ سکه دریافت کردید. کمپین به پایان رسید!';
+    for(const id of Object.keys(tankCosts)){
+      const owned=save.ownedTanks.includes(id), selected=save.selectedTank===id, card=$('tank-'+id), button=$('select-'+id);
+      card.classList.toggle('selected',selected);
+      if(id==='standard'){button.textContent=selected?'فعال':'انتخاب';button.disabled=selected;}
+      else { $(''+id+'-status').textContent=owned?(selected?'متعلق به شما · فعال':'متعلق به شما'):tankCosts[id]+' سکه'; button.textContent=selected?'فعال':owned?'انتخاب':'خرید · '+tankCosts[id]+' سکه'; button.disabled=selected||(!owned&&save.coins<tankCosts[id]);}
+    }
+    for(const k of Object.keys(equipmentCosts)){
+      const installed=save.equipment.includes(k), button=$('kit-'+k+'-buy');
+      $('kit-'+k+'-state').textContent=installed?'نصب‌شده · فعال':'نصب نشده';
+      button.textContent=installed?'نصب‌شده':'INSTALL · '+equipmentCosts[k]+' COINS';
+      button.disabled=installed||save.coins<equipmentCosts[k];
+    }
+    for(const k of Object.keys(costs)){
+      const level=save.upgrades[k], cost=costs[k][level];
+      $(k+'-level').textContent=faNames[k]+' · سطح '+level+'/۳';
+      const b=$('buy-'+k);
+      b.textContent=level>=3?'حداکثر سطح': 'ارتقا · '+cost+' سکه';
+      b.disabled=level>=3||save.coins<cost;
+    }
+  }
+  $('launch-mission-2').addEventListener('click',()=>{if(save.unlockedMission>=2)window.location.href='./game.html?mission=2';});
+  $('launch-mission-3').addEventListener('click',()=>{if(save.unlockedMission>=3)window.location.href='./game.html?mission=3';});
+  $('launch-mission-4').addEventListener('click',()=>{if(save.unlockedMission>=4)window.location.href='./game.html?mission=4';});
+  $('launch-mission-5').addEventListener('click',()=>{if(save.unlockedMission>=5)window.location.href='./game.html?mission=5';});
+  $('launch-mission-6').addEventListener('click',()=>{if(save.unlockedMission>=6)window.location.href='./game.html?mission=6';});
+  $('launch-mission-7').addEventListener('click',()=>{if(save.unlockedMission>=7)window.location.href='./game.html?mission=7';});
+  $('launch-mission-8').addEventListener('click',()=>{if(save.unlockedMission>=8)window.location.href='./game.html?mission=8';});
+  $('launch-mission-9').addEventListener('click',()=>{if(save.unlockedMission>=9)window.location.href='./game.html?mission=9';});
+  $('launch-mission-10').addEventListener('click',()=>{if(save.unlockedMission>=10)window.location.href='./game.html?mission=10';});
+  for(const id of Object.keys(tankCosts)) $('select-'+id).addEventListener('click',()=>{
+    if(!save.ownedTanks.includes(id)){
+      const price=tankCosts[id]; if(save.coins<price){$('garage-message').textContent='برای آزاد کردن این تانک سکه کافی ندارید.';return;}
+      save.coins-=price;save.ownedTanks.push(id);
+    }
+    save.selectedTank=id;persist();
+    $('garage-message').textContent=faNames[id]+' اکنون تانک فعال شماست.';
+    render();
+  });
+  for(const k of Object.keys(costs)) $('buy-'+k).addEventListener('click',()=>{
+    const level=save.upgrades[k]; if(level>=3)return;
+    const cost=costs[k][level];
+    if(save.coins<cost){$('garage-message').textContent='سکه کافی ندارید. برای دریافت سکه، مأموریت‌ها را کامل کنید.';return;}
+    save.coins-=cost;save.upgrades[k]=level+1;persist();
+    $('garage-message').textContent=faNames[k]+' به سطح '+(level+1)+' ارتقا یافت. تانک شما قدرتمندتر شد!';
+    render();
+  });
+  for(const k of Object.keys(equipmentCosts)) $('kit-'+k+'-buy').addEventListener('click',()=>{
+    if(save.equipment.includes(k))return;
+    const price=equipmentCosts[k];
+    if(save.coins<price){$('garage-message').textContent='سکه کافی ندارید. برای دریافت سکه، مأموریت‌ها را کامل کنید.';return;}
+    save.coins-=price;save.equipment.push(k);persist();
+    $('garage-message').textContent='تجهیزات '+faNames[k]+' نصب و ذخیره شد.';render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
