@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101a17">
+<title>مانی تانک سوار — نبرد</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87CEEB;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#game-root{position:fixed;inset:0;overflow:hidden}canvas{display:block;width:100%;height:100%}
+#exit-game{position:absolute;z-index:10;top:max(10px,env(safe-area-inset-top));right:10px;padding:8px 12px;border:1px solid #e0b0a0;border-radius:10px;background:#742d25eF;color:#fff;font-size:12px;box-shadow:0 3px 12px #0007}
+#ui{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:7px;pointer-events:none;color:#fff;text-shadow:1px 2px 3px #000;font-weight:bold}
+.stat{padding:7px 10px;border:1px solid #d5d9bb88;border-radius:9px;background:#142018cf;font-size:12px;box-shadow:0 3px 12px #0003}.hp-stat{min-width:132px}.hp-track{height:7px;margin-top:5px;border-radius:9px;background:#3b3028;overflow:hidden}.hp-fill{height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#78bd64,#b6d77b);transition:width .18s ease,background .18s ease}.force-friendly{border-color:#9dcc8b;background:#183820e8}.force-enemy{border-color:#e39a83;background:#49221ee8}
+#radio-alert{position:absolute;z-index:4;top:160px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:10px 16px;border:1px solid #e6c46c;border-radius:10px;background:#17231eeF;color:#ffe7a2;font-size:12px;font-weight:900;letter-spacing:.6px;text-align:center;text-shadow:1px 2px 3px #000;box-shadow:0 4px 18px #0008;opacity:0;pointer-events:none;transition:opacity .18s ease}#radio-alert.visible{opacity:1}#radio-alert.warning{border-color:#ff8b67;background:#57251feF;color:#fff0df;animation:radioPulse .7s ease-in-out 2}@keyframes radioPulse{50%{filter:brightness(1.6);transform:translateX(-50%) scale(1.04)}}
+#mission{position:absolute;z-index:3;top:112px;left:10px;max-width:min(360px,calc(100vw - 20px));padding:9px 11px;border:1px solid #d5d9bb88;border-radius:9px;background:#142018d9;color:#fff;font-size:12px;line-height:1.45;text-shadow:1px 1px 2px #000;pointer-events:none}
+#overlay{position:absolute;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#07110dcc}
+#dialog{width:min(440px,94vw);padding:24px;border:1px solid #c9b779;border-radius:18px;background:linear-gradient(145deg,#18261e,#0c1511);color:#f4f3e7;text-align:center;box-shadow:0 18px 60px #0009}
+#dialog h1{margin:0 0 10px;color:#e3c878;font-size:25px}#dialog p{font-size:13px;line-height:1.6;color:#d4ddce}
+button{font:inherit;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid #d2bf80;border-radius:12px;padding:11px 15px;background:linear-gradient(#c2ad70,#8b7b4d);color:#15190f;box-shadow:0 3px 8px #0004}
+button:active{transform:scale(.96);filter:brightness(1.13)}#start,#restart{min-width:170px;margin-top:8px}
+#instructions{position:absolute;z-index:3;left:12px;right:12px;bottom:174px;text-align:center;color:#fff;font-size:10px;text-shadow:1px 1px 3px #000;pointer-events:none}
+#controls{position:absolute;z-index:5;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));height:154px;pointer-events:none}
+#drive-pad{position:absolute;left:12px;bottom:0;width:150px;height:150px;pointer-events:auto}
+.drive{position:absolute;width:47px;height:47px;padding:0;border-radius:12px;background:#17231ddd;border-color:#c5d0ac99;color:#fff;font-size:20px}
+#go{left:51px;top:0}#reverse{left:51px;bottom:0}#turn-left{left:0;top:51px}#turn-right{right:0;top:51px}
+#action-pad{position:absolute;right:12px;bottom:4px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+#fire{width:82px;height:66px;border-radius:50%;background:linear-gradient(#b64e36,#792b20);border-color:#f0a08c;color:#fff;font-size:15px}
+#capture{display:none;padding:9px 11px;background:linear-gradient(#d7c27d,#9d8748);color:#17170e;font-size:11px}
+@media(min-width:700px){#mission{top:58px}#controls{width:min(900px,100%);left:50%;right:auto;transform:translateX(-50%)}#instructions{font-size:12px}}
+</style>
+<script src="./vendor/three.min.js"></script>
+</head>
+<body>
+<div id="game-root"></div>
+<a id="exit-game" href="./index.html" aria-label="بازگشت به منوی کمپین">✕ خروج از بازی</a>
+<div id="ui">
+ <div class="stat">مانی تانک سوار · مرحله <span id="stage">1</span></div>
+ <div class="stat">اهداف پایگاه <span id="targets">14</span></div>
+ <div class="stat force-friendly">تانک‌های خودی <span id="friendly">5</span></div>
+ <div class="stat force-enemy">تانک‌های دشمن <span id="enemies">6</span></div>
+ <div class="stat hp-stat">سلامت تانک <span id="armor">120</span>/<span id="max-hp">120</span><div class="hp-track"><div class="hp-fill" id="hp-fill"></div></div></div>
+ <div class="stat">تسخیرشده <span id="captured">0</span></div>
+ <div class="stat">امتیاز <span id="score">0</span></div>
+</div>
+<div id="radio-alert" role="status" aria-live="polite"></div>
+<div id="mission">مأموریت: گروه تانک‌های خودی را در برابر شش تانک دشمن هدایت کنید. چهار ساختمان پایگاه دشمن را نابود کنید، تانک‌های دشمن را از کار بیندازید و سپس برای تصرف پایگاه نزدیک شوید.</div>
+<div id="instructions">برای حرکت، دکمه‌ها را نگه دارید · برای شلیک، دکمه شلیک را بزنید · برای هدف‌گیری روی میدان نبرد بکشید · تانک‌های ازکارافتاده نزدیک را تصرف کنید.</div>
+<div id="controls">
+ <div id="drive-pad">
+  <button class="drive" id="go" aria-label="حرکت به جلو">▲</button>
+  <button class="drive" id="reverse" aria-label="حرکت به عقب">▼</button>
+  <button class="drive" id="turn-left" aria-label="چرخش به چپ">◀</button>
+  <button class="drive" id="turn-right" aria-label="چرخش به راست">▶</button>
+ </div>
+ <div id="action-pad"><button id="fire" aria-label="شلیک">شلیک</button><button id="capture">تسخیر تانک</button></div>
+</div>
+<div id="overlay"><div id="dialog"><h1 id="dialog-title">مانی تانک سوار</h1><p id="dialog-copy">Command your tank and four friendly support vehicles against six hostile tanks. All military buildings around the battlefield are destructible. Destroy the enemy compound and capture disabled enemy vehicles.</p><p>موبایل: از دکمه‌های جهت‌نما و شلیک استفاده کنید. برای هدف‌گیری روی صحنه سه‌بعدی بکشید. رایانه: کلیدهای W و S برای حرکت، A و D برای چرخش و فاصله برای شلیک. برای بازگشت به منوی کمپین از خروج از بازی استفاده کنید.</p><button id="start">شروع مأموریت</button></div></div>
+<script>
+(() => {
+'use strict';
+if (!window.THREE) {
+  document.getElementById('dialog-copy').textContent = 'بارگذاری موتور سه‌بعدی انجام نشد. لطفاً پس از دسترسی به کتابخانه بازی، دوباره تلاش کنید.';
+  return;
+}
+const $ = id => document.getElementById(id);
+const requestedMission = Number(new URLSearchParams(window.location.search).get('mission') || 1);
+const missionId = [1,2,3,4,5,6,7,8,9,10].includes(requestedMission) ? requestedMission : 1;
+$('stage').textContent = String(missionId);
+$('dialog-title').textContent = missionId === 10 ? 'یورش شبانه' : missionId === 9 ? 'نفوذ آتشفشانی' : missionId === 8 ? 'محاصره شهری' : missionId === 7 ? 'جبهه یخ‌زده' : missionId === 6 ? 'گذرگاه کوهستانی' : missionId === 5 ? 'فرماندهی جنگل' : missionId === 4 ? 'دژ بیابانی' : missionId === 3 ? 'نبرد زرهی' : missionId === 2 ? 'حمله به پایگاه مرزی' : 'مانی تانک سوار';
+$('mission').textContent = missionId === 10 ? 'MISSION 10 · NIGHTFALL OFFENSIVE: Fight through a dark industrial port, destroy six hardened installations and defeat ten enemy tanks.' : missionId === 9 ? 'MISSION 09 · VOLCANIC BREAKTHROUGH: Cross the ash fields, destroy six lava-side strongpoints and defeat nine enemy tanks.' : missionId === 8 ? 'MISSION 08 · URBAN SIEGE: Fight through a damaged city, destroy six fortified positions and defeat eight defenders.' : missionId === 7 ? 'MISSION 07 · FROZEN FRONT: Cross the snowbound pass, destroy six ice-fortified strongpoints and defeat eight defenders.' : missionId === 6 ? 'MISSION 06 · MOUNTAIN PASS: Fight through rocky highlands, destroy six cliffside strongpoints and defeat eight defenders.' : missionId === 5 ? 'MISSION 05 · JUNGLE COMMAND: Push through dense jungle, destroy six camouflaged strongpoints and defeat eight defenders.' : missionId === 4 ? 'MISSION 04 · DESERT FORTRESS: Destroy six desert strongpoints and defeat eight defenders.' : missionId === 3 ? 'MISSION 03 · ARMOR CLASH: Destroy six fortified structures and defeat eight heavy enemy tanks.' : missionId === 2 ? 'MISSION 02 · OUTPOST STRIKE: Destroy four fortified outpost structures and disable six reinforced defenders.' : 'MISSION 01 · TRAINING GROUNDS: Destroy four enemy-base buildings and disable six hostile tanks.';
+$('dialog-copy').textContent = missionId === 10 ? 'MISSION 10 — NIGHTFALL OFFENSIVE. Advance through a moonlit industrial port with cargo stacks, gantry cranes and searchlights. Destroy six hardened installations and disable ten defenders. Enemy armor hits harder, but the battlefield offers cover.' : missionId === 9 ? 'MISSION 09 — VOLCANIC BREAKTHROUGH. Push across black volcanic ash between jagged basalt spires and glowing lava channels. Destroy six fortified strongpoints and disable nine defenders. Watch your armor and use the rock formations for cover.' : missionId === 8 ? 'MISSION 08 — URBAN SIEGE. Push down a ruined city avenue, use abandoned buildings as cover, destroy six fortified strongpoints and disable eight defenders. Watch for enemy fire from the side streets.' : missionId === 7 ? 'MISSION 07 — FROZEN FRONT. The enemy has fortified a frozen mountain pass. Destroy six ice-hardened strongpoints and disable eight defenders. Snowy terrain and icy rocks make this the toughest operation so far.' : missionId === 6 ? 'MISSION 06 — MOUNTAIN PASS. Advance between steep rocky ridges, destroy six mountain strongpoints and disable eight defenders. Use the rocky cover and watch your HP.' : missionId === 5 ? 'MISSION 05 — JUNGLE COMMAND. A hidden enemy command post is protected by dense jungle and camouflaged defenses. Clear six strongpoints and disable eight defenders. Watch your HP and use the narrow clearings.' : missionId === 4 ? 'MISSION 04 — DESERT FORTRESS. Cross the sun-baked battlefield, destroy six fortified desert structures and disable eight defenders. Watch your HP and use the rocky cover.' : missionId === 3 ? 'MISSION 03 — ARMOR CLASH. Enemy heavy armor has formed a reinforced battle line. Destroy all six strongpoints and disable eight heavily armored defenders. Expect rapid, punishing return fire.' : missionId === 2 ? 'MISSION 02 — OUTPOST STRIKE. The enemy has reinforced its forward position. Expect tougher armor and faster return fire. Destroy all four outpost structures and disable every defending tank.' : 'Command your tank and four friendly support vehicles against six hostile tanks. Destroy the enemy compound and capture disabled enemy vehicles.';
+
+// Original cat3d.html foundation retained: same Three.js scene/camera/renderer,
+// sky and fog, large ground plane, roadside trees, keyboard drive,
+// animation loop, and third-person camera-follow technique.
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(missionId === 10 ? 0x172637 : missionId === 9 ? 0x684b43 : missionId === 8 ? 0x9ca6ad : missionId === 7 ? 0xd9e5ed : missionId === 6 ? 0x9eabb6 : missionId === 5 ? 0x78917a : missionId === 4 ? 0xe7bd83 : 0x87CEEB);
+scene.fog = new THREE.Fog(missionId === 10 ? 0x202f40 : missionId === 9 ? 0x59423d : missionId === 8 ? 0x7d858a : missionId === 7 ? 0xc5d5e0 : missionId === 6 ? 0x8798a5 : missionId === 5 ? 0x526d55 : missionId === 4 ? 0xd9b47b : 0x87CEEB, 100, missionId === 10 ? 360 : missionId === 9 ? 410 : missionId === 7 ? 390 : missionId === 6 ? 480 : missionId === 5 ? 430 : missionId === 4 ? 590 : 680);
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+ const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 760;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
+document.getElementById('game-root').appendChild(renderer.domElement);
+
+// Original scene lighting, tuned down slightly for smoother mobile rendering.
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.48);
+scene.add(ambientLight);
+const hemisphereLight = new THREE.HemisphereLight(0xdce8c8, 0x554536, 0.72);
+scene.add(hemisphereLight);
+const dirLight = new THREE.DirectionalLight(0xffedcf, 1.28);
+dirLight.position.set(50, 100, 50);
+dirLight.castShadow = true;
+dirLight.shadow.camera.top = 175; dirLight.shadow.camera.bottom = -175;
+dirLight.shadow.camera.left = -175; dirLight.shadow.camera.right = 175;
+dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.bias = -0.00015;
+dirLight.shadow.normalBias = 0.025;
+scene.add(dirLight);
+
+// High-detail procedural battlefield surface: layered grass, soil, pebbles and worn patches.
+const battlefieldHalfWidth = 68;
+function makeBattlefieldTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#596744'; ctx.fillRect(0, 0, 512, 512);
+  let seed = 91357;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const image = ctx.createImageData(512, 512);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const n = (rnd() - 0.5) * 34;
+    const base = missionId === 10 ? [43, 58, 68] : missionId === 9 ? [66, 54, 49] : missionId === 8 ? [105, 108, 108] : missionId === 7 ? [205, 218, 226] : missionId === 6 ? [105, 112, 116] : missionId === 5 ? [48, 76, 48] : missionId === 4 ? [169, 143, 94] : [88, 103, 64];
+    image.data[i] = Math.max(0, Math.min(255, base[0] + n));
+    image.data[i + 1] = Math.max(0, Math.min(255, base[1] + n));
+    image.data[i + 2] = Math.max(0, Math.min(255, base[2] + n * 0.7));
+    image.data[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  const patches = missionId === 10 ? ['rgba(10,20,31,.45)','rgba(87,105,111,.28)','rgba(38,51,60,.32)','rgba(142,112,79,.16)'] : missionId === 9 ? ['rgba(25,19,18,.48)','rgba(123,70,49,.32)','rgba(77,59,53,.28)','rgba(177,88,45,.18)'] : missionId === 8 ? ['rgba(43,47,50,.42)','rgba(145,143,135,.28)','rgba(75,78,78,.3)','rgba(180,174,160,.2)'] : missionId === 7 ? ['rgba(255,255,255,.5)','rgba(169,195,211,.32)','rgba(119,145,162,.2)','rgba(242,248,250,.4)'] : missionId === 6 ? ['rgba(47,55,62,.32)','rgba(154,160,161,.3)','rgba(83,92,98,.24)','rgba(190,190,184,.18)'] : missionId === 5 ? ['rgba(14,42,22,.38)','rgba(76,104,48,.3)','rgba(30,62,36,.28)','rgba(112,126,65,.2)'] : missionId === 4 ? ['rgba(105,75,42,.28)','rgba(221,190,132,.25)','rgba(128,99,60,.2)','rgba(235,211,160,.18)'] : ['rgba(35,48,29,.28)','rgba(119,111,76,.25)','rgba(30,39,26,.2)','rgba(145,133,91,.16)'];
+  for (let i = 0; i < 145; i++) {
+    const x = rnd() * 512, y = rnd() * 512, rx = 8 + rnd() * 38, ry = 5 + rnd() * 24;
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rnd() * Math.PI, 0, Math.PI * 2);
+    ctx.fillStyle = patches[Math.floor(rnd() * patches.length)]; ctx.fill();
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = rnd() * 512, y = rnd() * 512;
+    ctx.fillStyle = rnd() > .5 ? 'rgba(25,35,22,.24)' : 'rgba(190,174,119,.18)';
+    ctx.fillRect(x, y, 1 + rnd() * 2, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(190, 190);
+  texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+const battlefieldTexture = makeBattlefieldTexture();
+const groundGeo = new THREE.PlaneGeometry(5000, 5000);
+const groundMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff, map: battlefieldTexture, roughness: 1, metalness: 0,
+  side: THREE.DoubleSide
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// Instanced battlefield dressing adds visible grass clumps, stones and old shell craters
+// without creating hundreds of separate draw calls on mobile devices.
+function addInstancedFieldDetails() {
+  let seed = 44321;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const grassGeo = new THREE.ConeGeometry(0.22, 0.9, 5);
+  const grassMat = new THREE.MeshStandardMaterial({ color: missionId === 10 ? 0x26343b : missionId === 9 ? 0x382a26 : missionId === 8 ? 0x55595a : missionId === 7 ? 0xe8f0f3 : missionId === 6 ? 0x646b70 : missionId === 5 ? 0x203e27 : missionId === 4 ? 0x9b8051 : 0x34472b, roughness: 1 });
+  const grass = new THREE.InstancedMesh(grassGeo, grassMat, 360);
+  const rockGeo = new THREE.DodecahedronGeometry(0.8, 0);
+  const rockMat = new THREE.MeshStandardMaterial({ color: missionId === 10 ? 0x4b5960 : missionId === 9 ? 0x282321 : missionId === 8 ? 0x55595c : missionId === 7 ? 0xaabac4 : missionId === 6 ? 0x555d64 : 0x625e4c, roughness: 1 });
+  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 105);
+  const craterGeo = new THREE.TorusGeometry(1.15, 0.18, 5, 16);
+  const craterMat = new THREE.MeshStandardMaterial({ color: missionId === 10 ? 0x121d26 : missionId === 9 ? 0x1a1514 : missionId === 8 ? 0x303436 : missionId === 7 ? 0x8cabbc : missionId === 6 ? 0x333a40 : 0x343b2b, roughness: 1 });
+  const craters = new THREE.InstancedMesh(craterGeo, craterMat, 24);
+  const dummy = new THREE.Object3D();
+  let gi = 0, ri = 0, ci = 0;
+  for (let i = 0; i < 520; i++) {
+    const x = (rnd() * 2 - 1) * 66, z = -35 + rnd() * 330;
+    if (Math.abs(x) < 7 && z < 285) continue;
+    if (gi < 360) {
+      dummy.position.set(x, 0.35, z);
+      dummy.rotation.set((rnd() - .5) * .25, rnd() * Math.PI, (rnd() - .5) * .25);
+      const s = 0.55 + rnd() * 1.15; dummy.scale.set(s, s, s);
+      dummy.updateMatrix(); grass.setMatrixAt(gi++, dummy.matrix);
+    } else if (ri < 105) {
+      dummy.position.set(x, 0.25, z);
+      dummy.rotation.set(rnd(), rnd() * Math.PI, rnd());
+      dummy.scale.set(0.5 + rnd() * 1.3, 0.25 + rnd() * .45, 0.5 + rnd() * 1.2);
+      dummy.updateMatrix(); rocks.setMatrixAt(ri++, dummy.matrix);
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = (rnd() * 2 - 1) * 58, z = 12 + rnd() * 265;
+    dummy.position.set(x, 0.04, z); dummy.rotation.set(Math.PI / 2, rnd() * Math.PI, 0);
+    const s = 0.7 + rnd() * 1.6; dummy.scale.set(s, s, s);
+    dummy.updateMatrix(); craters.setMatrixAt(ci++, dummy.matrix);
+  }
+  grass.count = gi; rocks.count = ri; craters.count = ci;
+  grass.instanceMatrix.needsUpdate = true; rocks.instanceMatrix.needsUpdate = true; craters.instanceMatrix.needsUpdate = true;
+  scene.add(grass, rocks, craters);
+}
+addInstancedFieldDetails();
+
+// Original roadside forest retained as the battlefield approach scenery.
+const trees = [];
+const treeCount = missionId === 5 ? 190 : missionId === 7 ? 150 : missionId === 6 || missionId === 8 || missionId >= 9 ? 0 : 100;
+for (let i = 0; i < treeCount; i++) {
+  const treeGroup = new THREE.Group();
+  const jungle = missionId === 5, snowyPine = missionId === 7;
+  const trunkHeight = jungle ? 8 : 5;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(jungle ? 1.15 : 1, jungle ? 1.4 : 1, trunkHeight, 16), new THREE.MeshLambertMaterial({ color: snowyPine ? 0x514638 : jungle ? 0x493b29 : missionId === 4 ? 0x8a6841 : 0x654126 }));
+  trunk.position.y = trunkHeight / 2; trunk.castShadow = true; treeGroup.add(trunk);
+  const leaves = new THREE.Mesh(jungle ? new THREE.SphereGeometry(6.2, 10, 8) : new THREE.ConeGeometry(snowyPine ? 5.2 : 4, snowyPine ? 14 : 10, 16), new THREE.MeshLambertMaterial({ color: snowyPine ? 0x31564a : jungle ? (i % 3 === 0 ? 0x183f28 : 0x245b32) : missionId === 4 ? 0x8c8750 : 0x254d25 }));
+  leaves.position.y = snowyPine ? 9 : jungle ? 10 : 9; leaves.scale.set(1, jungle ? 1.2 : 1, 1); leaves.castShadow = true; treeGroup.add(leaves);
+  if (snowyPine) { const snowCap = new THREE.Mesh(new THREE.ConeGeometry(3.2, 8, 12), new THREE.MeshLambertMaterial({ color: 0xeaf3f7 })); snowCap.position.y = 12; snowCap.castShadow = true; treeGroup.add(snowCap); }
+  const side = Math.random() > 0.5 ? 1 : -1;
+  const spread = jungle ? 48 : snowyPine ? 62 : 150;
+  const z = jungle || snowyPine ? Math.random() * 480 - 55 : Math.random() * 2000 - 1000;
+  treeGroup.position.set(side * (Math.random() * spread + 30), 0, z);
+  scene.add(treeGroup); trees.push(treeGroup);
+}
+if (missionId === 8) {
+  const wallMats = [0x777b7b,0x8c8981,0x62696d,0x9a9589].map(color => new THREE.MeshStandardMaterial({color,roughness:0.95}));
+  const windowMat = new THREE.MeshStandardMaterial({color:0x26343b,roughness:0.65});
+  const city = new THREE.Group();
+  for (let side of [-1,1]) for (let n=0;n<9;n++) {
+    const width=17+Math.random()*9, depth=20+Math.random()*12, height=20+Math.random()*34;
+    const block=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wallMats[(n+(side>0?1:0))%wallMats.length]);
+    block.position.set(side*(63+Math.random()*23),height/2,-20+n*43); block.castShadow=true; block.receiveShadow=true; city.add(block);
+    for(let floor=0;floor<Math.floor(height/9);floor++) for(let col=0;col<2;col++) {
+      const pane=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.2,0.22),windowMat);
+      pane.position.set(block.position.x+ (col?width*.22:-width*.22),4+floor*8.5,block.position.z+depth/2+0.13); city.add(pane);
+    }
+    if(n%3===0){const rubble=new THREE.Mesh(new THREE.BoxGeometry(12,2.4,8),wallMats[2]);rubble.position.set(side*(37+Math.random()*7),1.2,-5+n*48);rubble.rotation.y=Math.random()*.7;rubble.castShadow=true;city.add(rubble);}
+  }
+  scene.add(city);
+}
+if (missionId === 9) {
+  const basaltMat = new THREE.MeshStandardMaterial({color:0x292522,roughness:1});
+  const emberMat = new THREE.MeshStandardMaterial({color:0xff6a32,emissive:0xc52c12,emissiveIntensity:0.85,roughness:0.6});
+  for(let side of [-1,1]) for(let n=0;n<8;n++) {
+    const h=48+Math.random()*58, r=18+Math.random()*16;
+    const spire=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),basaltMat);
+    spire.position.set(side*(78+Math.random()*32),h*.46,-45+n*62); spire.rotation.z=(Math.random()-.5)*.16; spire.castShadow=true; scene.add(spire);
+    if(n%2===0){const seam=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.4,34),emberMat);seam.position.set(side*(48+Math.random()*12),.7, -22+n*68);seam.rotation.y=(Math.random()-.5)*.28;scene.add(seam);}
+  }
+}
+if (missionId === 10) {
+  const steel=new THREE.MeshStandardMaterial({color:0x35434a,metalness:.72,roughness:.48});
+  const containerMats=[0x52636a,0x6a5544,0x394d54,0x665d4d].map(color=>new THREE.MeshStandardMaterial({color,metalness:.58,roughness:.72}));
+  const port=new THREE.Group();
+  for(let side of [-1,1]) for(let n=0;n<8;n++){
+    const x=side*(43+Math.random()*13),z=-12+n*42,h=8+Math.random()*5;
+    const box=new THREE.Mesh(new THREE.BoxGeometry(12,h,18),containerMats[(n+(side>0?2:0))%containerMats.length]);box.position.set(x,h/2,z);box.castShadow=true;box.receiveShadow=true;port.add(box);
+    for(let rib=-5;rib<=5;rib++) {const bar=new THREE.Mesh(new THREE.BoxGeometry(.12,h-.5,.16),steel);bar.position.set(x+rib,h/2,z+9.12);port.add(bar);}
+  }
+  for(let n=0;n<3;n++){
+    const crane=new THREE.Group();
+    const mast=new THREE.Mesh(new THREE.BoxGeometry(1.6,42,1.8),steel);mast.position.y=21;crane.add(mast);
+    const boom=new THREE.Mesh(new THREE.BoxGeometry(34,1.8,1.8),steel);boom.position.set(13,40,0);crane.add(boom);
+    const brace=new THREE.Mesh(new THREE.BoxGeometry(1,24,1),steel);brace.position.set(13,29,0);brace.rotation.z=-.42;crane.add(brace);
+    crane.position.set((n-1)*48,0,110+n*68);port.add(crane);
+  }
+  const lampMat=new THREE.MeshBasicMaterial({color:0xffd88a});
+  for(let side of [-1,1]) for(let n=0;n<4;n++){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,24,10),steel);pole.position.set(side*38,12,25+n*72);port.add(pole);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(3,.7,1.5),lampMat);lamp.position.set(side*38,24,25+n*72);port.add(lamp);
+    const light=new THREE.SpotLight(0xffd99b,1.1,95,Math.PI/5,.5,1.4);light.position.set(side*38,23,25+n*72);light.target.position.set(side*12,0,45+n*72);port.add(light,light.target);
+  }
+  scene.add(port);
+}
+if (missionId === 6 || missionId === 7) {
+  const ridgeRock = new THREE.MeshStandardMaterial({ color: missionId === 7 ? 0x8497a4 : 0x555e67, roughness: 1 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeaf2f5, roughness: 1 });
+  for (let side of [-1, 1]) for (let n = 0; n < 7; n++) {
+    const height = 68 + Math.random() * 62, radius = 30 + Math.random() * 22;
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 7), ridgeRock);
+    peak.position.set(side * (88 + Math.random() * 38), height * 0.48, -55 + n * 68); peak.rotation.z = (Math.random() - .5) * 0.18; peak.castShadow = true; peak.receiveShadow = true; scene.add(peak);
+    if (missionId === 7) { const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.48, height * 0.48, 7), snowCapMat); cap.position.set(peak.position.x, height * 0.82, peak.position.z); cap.rotation.copy(peak.rotation); cap.castShadow = true; scene.add(cap); }
+  }
+}
+
+const makeMat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.16 });
+// Match the exact procedural olive camouflage used by MSA COIN's parked and battle tanks.
+function makeFriendlyCamoTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const rng = { value: 7411 };
+  const rnd = () => { rng.value = (rng.value * 16807) % 2147483647; return (rng.value - 1) / 2147483646; };
+  ctx.fillStyle = '#46563b'; ctx.fillRect(0, 0, 128, 128);
+  const palette = ['#263c2d', '#586844', '#78805a', '#394d37', '#8a8060'];
+  for (let i = 0; i < 92; i++) {
+    const x = rnd() * 128, y = rnd() * 128, rx = 4 + rnd() * 15, ry = 3 + rnd() * 10;
+    ctx.beginPath(); ctx.moveTo(x - rx, y);
+    ctx.bezierCurveTo(x - rx * .9, y - ry, x - rx * .15, y - ry * 1.2, x + rx * .2, y - ry * .7);
+    ctx.bezierCurveTo(x + rx * 1.25, y - ry * .35, x + rx * .8, y + ry * .9, x - rx * .1, y + ry);
+    ctx.bezierCurveTo(x - rx * .8, y + ry * .8, x - rx * 1.25, y + ry * .3, x - rx, y);
+    ctx.fillStyle = palette[Math.floor(rnd() * palette.length)]; ctx.fill();
+  }
+  for (let i = 0; i < 680; i++) {
+    ctx.fillStyle = rnd() > .5 ? 'rgba(12,23,16,.18)' : 'rgba(210,196,137,.1)';
+    ctx.fillRect(rnd() * 128, rnd() * 128, 1, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.encoding = THREE.sRGBEncoding;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+const friendlyCamoTexture = makeFriendlyCamoTexture();
+function addBox(parent, w, h, d, material, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+
+// Cat character replacement: a player tank, built as a Three.js Group just like the original cat.
+function createTank(color, x, z, isEnemy = false) {
+  const tank = new THREE.Group();
+  const hullMat = isEnemy
+    ? makeMat(color)
+    : new THREE.MeshStandardMaterial({ color: 0xb8c3ad, map: friendlyCamoTexture, roughness: 0.92 });
+  const darkMat = makeMat(isEnemy ? 0x352925 : 0x1c261f);
+  const trackMat = makeMat(isEnemy ? 0x302522 : 0x18211b);
+  const wheelMat = makeMat(isEnemy ? 0x8c6b5b : 0x46563b); // Match the friendly tank's dominant olive-camouflage base color.
+  const hatchMat = makeMat(isEnemy ? 0x8c6b5b : 0x343a3d);
+  const glassMat = makeMat(0x172b32);
+  const factionMat = makeMat(isEnemy ? 0xc36a4e : 0x78816a);
+  // Layered hull: upper glacis, rear deck, side skirts and reinforced armor plates.
+  addBox(tank, 4.0, 1.35, 6.2, hullMat, 0, 1.15, 0);
+  const glacis = addBox(tank, 3.78, 0.72, 1.35, hullMat, 0, 1.62, 2.45);
+  glacis.rotation.x = -0.28;
+  addBox(tank, 3.72, 0.38, 1.12, hullMat, 0, 1.83, -2.35);
+  addBox(tank, 3.55, 0.18, 0.72, factionMat, 0, 1.78, -1.72);
+  addBox(tank, 3.5, 0.24, 1.05, darkMat, 0, 1.55, 3.02);
+  for (const side of [-1, 1]) {
+    // Segmented side armor skirts with visible panel seams and bolts.
+    for (let panel = 0; panel < 4; panel++) {
+      const skirt = addBox(tank, 0.18, 0.62, 1.42, hullMat, side * 2.28, 0.94, -2.12 + panel * 1.38);
+      skirt.rotation.x = panel === 0 ? -0.08 : 0;
+      for (const boltZ of [-0.48, 0.48]) {
+        const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), hatchMat);
+        bolt.position.set(side * 2.39, 1.08, -2.12 + panel * 1.38 + boltZ); tank.add(bolt);
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe6a1 }));
+    lamp.position.set(side * 1.48, 1.45, 3.08); tank.add(lamp);
+    for (let tread = 0; tread < 12; tread++) {
+      const cleat = addBox(tank, 0.12, 0.11, 0.47, makeMat(0x596052), side * 2.34, 0.18, -2.78 + tread * 0.5);
+      cleat.rotation.y = 0;
+    }
+  }
+  addBox(tank, 4.5, 0.55, 6.5, trackMat, 0, 0.55, 0);
+  const wheels = [];
+  for (const side of [-1, 1]) {
+    addBox(tank, 0.34, 0.95, 6.35, darkMat, side * 2.12, 0.62, 0);
+    for (const zWheel of [-2.35, -1.2, 0, 1.2, 2.35]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.26, 32), wheelMat);
+      wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 2.27, 0.54, zWheel); wheel.castShadow = true;
+      tank.add(wheel); wheels.push(wheel);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.29, 20), hatchMat);
+      hub.rotation.z = Math.PI / 2; hub.position.set(side * 2.43, 0.54, zWheel); tank.add(hub);
+      const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.31, 16), darkMat);
+      hubCap.rotation.z = Math.PI / 2; hubCap.position.set(side * 2.45, 0.54, zWheel); tank.add(hubCap);
+      for (let boltIndex = 0; boltIndex < 6; boltIndex++) {
+        const angle = boltIndex * Math.PI / 3;
+        const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), factionMat);
+        bolt.position.set(side * 2.47, 0.54 + Math.sin(angle) * 0.13, zWheel + Math.cos(angle) * 0.13);
+        tank.add(bolt);
+      }
+    }
+  }
+  const turret = new THREE.Group();
+  turret.position.set(0, 1.9, 0.15); tank.add(turret);
+  addBox(turret, 2.7, 0.85, 2.8, hullMat, 0, 0, 0);
+  // Angular turret cheek armor and rear equipment stowage.
+  const leftCheek = addBox(turret, 0.42, 0.72, 1.75, hullMat, -1.28, -0.02, 0.52); leftCheek.rotation.x = -0.12;
+  const rightCheek = addBox(turret, 0.42, 0.72, 1.75, hullMat, 1.28, -0.02, 0.52); rightCheek.rotation.x = -0.12;
+  addBox(turret, 1.72, 0.48, 0.72, darkMat, 0, -0.12, -1.55);
+  addBox(turret, 1.05, 0.42, 0.42, factionMat, 0, 0.48, -1.55);
+  addBox(turret, 0.55, 0.5, 3.5, darkMat, 0, 0.08, 2.55);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 3.0, 24), darkMat);
+  barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.1, 3.9); barrel.castShadow = true; turret.add(barrel);
+  const muzzleBrake = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.62, 20), darkMat);
+  muzzleBrake.rotation.x = Math.PI / 2; muzzleBrake.position.set(0, 0.1, 5.62); turret.add(muzzleBrake);
+  for (const side of [-1, 1]) {
+    const port = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.24, 10), darkMat);
+    port.rotation.x = Math.PI / 2; port.position.set(side * 0.19, 0.1, 5.7); turret.add(port);
+    const launcher = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.82, 12), hatchMat);
+    launcher.rotation.z = Math.PI / 2; launcher.position.set(side * 1.35, 0.24, -0.62); turret.add(launcher);
+    for (let tube = 0; tube < 3; tube++) {
+      const tubeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.24, 8), darkMat);
+      tubeMesh.rotation.z = Math.PI / 2;
+      tubeMesh.position.set(side * 1.78, 0.24 + (tube - 1) * 0.18, -0.62); turret.add(tubeMesh);
+    }
+  }
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.32, 0.42), glassMat);
+  sight.position.set(0.88, 0.52, -0.2); turret.add(sight);
+  addBox(turret, 0.85, 0.16, 0.5, glassMat, 0, 0.52, -0.55);
+  const turretHatch = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.18, 24), hatchMat);
+  turretHatch.position.set(0, 0.53, -0.72); turret.add(turretHatch);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.18, 12), darkMat);
+  hatch.position.set(0, 0.53, -0.72); turret.add(hatch);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 10), darkMat);
+  antenna.position.set(-1.0, 0.88, -0.78); antenna.rotation.z = -0.12; turret.add(antenna);
+  const coax = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.25, 16), darkMat);
+  coax.rotation.x = Math.PI / 2; coax.position.set(0.78, 0.28, 1.62); turret.add(coax);
+  tank.position.set(x, 0, z); scene.add(tank);
+  return { group: tank, turret, wheels, hp: isEnemy ? 3 : 100, maxHp: isEnemy ? 3 : 100,
+    enemy: isEnemy, ally: !isEnemy, disabled: false, captured: false, lastShot: 0, movePhase: Math.random() * 10 };
+}
+
+const player = createTank(0x4b5948, 0, 0, false);
+const tankVisuals = { armor:new THREE.Group(), cannon:new THREE.Group(), engine:new THREE.Group() };
+const playerVisualMat = new THREE.MeshStandardMaterial({color:0x46533d,roughness:0.88,metalness:0.18});
+const darkVisualMat = new THREE.MeshStandardMaterial({color:0x202820,roughness:0.78,metalness:0.32});
+function addPlayerEquipmentVisuals(equipment,tankId){
+  Object.values(tankVisuals).forEach(group=>{player.group.remove(group);group.clear();});
+  if(equipment.includes('armor')) for(const side of [-1,1]){
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.82,3.8),playerVisualMat);
+    plate.position.set(side*2.18,1.08,-0.05);plate.castShadow=true;plate.receiveShadow=true;tankVisuals.armor.add(plate);
+    for(let n=0;n<4;n++){const bolt=new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6),darkVisualMat);bolt.position.set(side*2.34,1.1,-1.35+n*.86);tankVisuals.armor.add(bolt);}
+  }
+  if(equipment.includes('cannon')||tankId==='viper'){
+    const length=equipment.includes('cannon')?2.3:1.0;
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.19,.24,length,16),darkVisualMat);
+    barrel.rotation.x=Math.PI/2;barrel.position.set(0,.18,2.7+length/2);barrel.castShadow=true;tankVisuals.cannon.add(barrel);
+    const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.34,16),playerVisualMat);
+    muzzle.rotation.x=Math.PI/2;muzzle.position.set(0,.18,2.7+length);tankVisuals.cannon.add(muzzle);
+  }
+  if(equipment.includes('engine')||tankId==='bastion') for(const side of [-1,1]){
+    const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.85,12),darkVisualMat);
+    exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.92,1.78,-3.15);exhaust.castShadow=true;tankVisuals.engine.add(exhaust);
+  }
+  Object.values(tankVisuals).forEach(group=>player.group.add(group));
+}
+const allies = [
+  createTank(0x4b5948, -13, -17, false),
+  createTank(0x4b5948, 13, -19, false),
+  createTank(0x4b5948, -24, -34, false),
+  createTank(0x4b5948, 24, -37, false)
+];
+allies.forEach(tank => { tank.hp = 7; tank.maxHp = 7; });
+const buildings = [];
+function createBuilding(x,z,width,height,depth,color) {
+ const g=new THREE.Group(), wall=makeMat(color), dark=makeMat(0x252e28), concrete=makeMat(0x777b6b), trim=makeMat(0xa19d80), steel=makeMat(0x3c493d), glass=makeMat(0x263e39);
+ const front=-depth/2;
+ addBox(g,width+2.8,.9,depth+2.8,dark,0,.45,0); addBox(g,width+1.4,.34,depth+1.4,concrete,0,.98,0);
+ addBox(g,width,height*.72,depth,wall,0,.55+height*.36,0);
+ addBox(g,width*.62,height*.42,depth*.68,concrete,0,height*.93,depth*.02);
+ addBox(g,width*.66,.42,depth*.72,dark,0,height*1.16,depth*.02);
+ // Four large cylindrical bastions with sloped caps change the skyline and building footprint.
+ for(const sx of [-1,1]) for(const sz of [-1,1]) {
+  const tx=sx*width*.43,tz=sz*depth*.42;
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(.92,1.18,height*.9,8),concrete);
+  tower.position.set(tx,height*.45+.5,tz); tower.castShadow=true; tower.receiveShadow=true; g.add(tower);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(1.38,1.15,8),dark); cap.position.set(tx,height*.9+.95,tz); cap.castShadow=true; g.add(cap);
+  addBox(g,1.9,.32,1.9,trim,tx,1.45,tz);
+ }
+ const doorW=width*.25,doorH=height*.55;
+ addBox(g,doorW+1.2,doorH+.8,.5,dark,0,doorH/2+.72,front-.28);
+ addBox(g,doorW,doorH,.22,steel,0,doorH/2+.72,front-.58);
+ addBox(g,doorW*.72,doorH*.72,.12,wall,0,doorH/2+.72,front-.72);
+ for(const sx of [-1,1]) {
+  addBox(g,.38,doorH+1.05,.62,trim,sx*(doorW/2+.42),doorH/2+.72,front-.48);
+  addBox(g,.18,doorH*.7,.12,concrete,sx*doorW*.34,doorH/2+.72,front-.82);
+ }
+ addBox(g,doorW+1.7,.42,.72,concrete,0,doorH+1.05,front-.43);
+ for(const sx of [-1,1]) {
+  const wx=sx*width*.29,wy=height*.62;
+  addBox(g,width*.22,height*.23,.32,dark,wx,wy,front-.16);
+  addBox(g,width*.17,height*.17,.18,glass,wx,wy,front-.36);
+  addBox(g,width*.22,.22,.58,trim,wx,wy+height*.13,front-.27);
+  for(const dx of [-.38,0,.38]) addBox(g,.09,height*.17,.12,steel,wx+dx,wy,front-.47);
+ }
+ // Parapet walls, command cupola and communications mast.
+ addBox(g,width+.8,.72,.55,concrete,0,height*.76+.55,front-.08);
+ addBox(g,width+.8,.72,.55,concrete,0,height*.76+.55,depth/2+.08);
+ for(const sx of [-1,1]) addBox(g,.55,.72,depth+.65,concrete,sx*(width/2+.08),height*.76+.55,0);
+ addBox(g,width*.28,1.5,depth*.26,steel,-width*.18,height*1.28,.12);
+ const mast=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.7,8),dark); mast.position.set(width*.2,height*1.55+1.45,.12); g.add(mast);
+ const dish=new THREE.Mesh(new THREE.SphereGeometry(.72,16,10,0,Math.PI*2,0,Math.PI*.48),trim); dish.position.set(width*.2,height*1.55+2.25,.12); dish.rotation.x=-Math.PI/2; g.add(dish);
+ for(const sx of [-1,1]) {
+  for(let n=-1;n<=1;n++) addBox(g,.24,height*.54,depth*.18,steel,sx*(width/2+.12),height*.38,n*depth*.29);
+  addBox(g,.48,height*.45,.5,concrete,sx*(width/2+.22),height*.38,0);
+  addBox(g,width*.16,1.15,depth*.16,dark,sx*width*.28,height*.9,depth*.2);
+  addBox(g,width*.13,.16,depth*.13,trim,sx*width*.28,height*.9+.65,depth*.2);
+  const vent=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.12,16),steel); vent.position.set(sx*width*.28,height*.9+.78,depth*.2); g.add(vent);
+ }
+ g.position.set(x,0,z); scene.add(g); const structureHp = missionId >= 9 ? 4 : 3; buildings.push({group:g,hp:structureHp,maxHp:structureHp,alive:true,roof:null}); return g;
+}
+// Enemy compound ahead in the open battlefield.
+const stageLayouts = {
+1:[[-12,124,13,9,12,0x898776],[13,160,12,10,12,0x737b70],[-14,207,14,9,13,0x9a8b70],[14,250,12,10,12,0x747c6c],[-10,292,15,10,13,0x827d6d],[12,326,13,10,12,0x6f796e]],
+2:[[-20,122,16,10,14,0x8c806c],[18,151,13,12,12,0x737b70],[-7,194,17,9,14,0x9a8b70],[22,239,12,11,13,0x747c6c],[-18,282,16,10,14,0x827d6d],[7,324,15,12,13,0x6f796e]],
+3:[[-22,126,17,12,15,0x77796f],[4,157,13,10,13,0x8c806c],[22,198,16,12,15,0x626e68],[-9,240,15,11,13,0x9a8b70],[17,282,18,12,15,0x737b70],[-19,326,14,10,13,0x827d6d]],
+4:[[-18,120,18,11,15,0xb18a55],[18,153,16,10,14,0xc09a62],[-8,196,19,12,15,0x9d784b],[21,238,15,11,14,0xb18a55],[-20,281,17,12,15,0xc09a62],[7,324,18,11,14,0x9d784b]],
+5:[[-20,124,15,11,14,0x526447],[17,157,16,12,13,0x40583c],[-9,199,18,10,15,0x64754a],[21,241,15,12,14,0x40583c],[-18,284,17,11,15,0x526447],[8,326,16,12,14,0x64754a]],
+6:[[-21,124,17,12,15,0x666d70],[18,158,15,11,14,0x747b7e],[-9,201,18,13,15,0x555e67],[22,243,16,12,14,0x849197],[-18,286,17,12,15,0x626c74],[8,328,16,11,14,0x747b7e]],
+7:[[-19,124,17,12,15,0xa9b8c0],[18,157,16,11,14,0xc3cdd2],[-8,199,18,13,15,0x8497a4],[21,242,15,12,14,0xb3c1c9],[-18,285,17,12,15,0x8e9ca4],[8,327,16,11,14,0xc3cdd2]],
+8:[[-20,122,18,13,15,0x686b66],[17,155,16,12,14,0x77746b],[-8,198,19,13,15,0x555d5b],[21,241,16,12,14,0x77746b],[-18,284,18,13,15,0x62645f],[8,326,17,12,14,0x555d5b]],
+9:[[-18,122,15,11,14,0x55453d],[16,151,14,12,13,0x655047],[-17,193,16,10,14,0x473e39],[18,229,15,13,14,0x5b463d],[-12,272,17,12,15,0x403936],[15,312,16,12,15,0x6a4b3e]],
+10:[[-17,118,16,12,15,0x59666a],[17,151,15,13,14,0x4b5c62],[-18,194,17,11,15,0x6b594b],[18,232,16,13,14,0x40535a],[-14,274,18,12,16,0x59605d],[15,314,17,13,15,0x665b4e]]
+};
+const strongpointLayout = stageLayouts[missionId] || stageLayouts[1];
+strongpointLayout.forEach(data=>createBuilding(...data));
+const enemies = [
+  createTank(0x8b4639, -26, 82, true),
+  createTank(0x9a583d, 27, 96, true),
+  createTank(0x77443a, -29, 151, true),
+  createTank(0xa15b42, 30, 173, true),
+  createTank(0x8a5142, -24, 226, true),
+  createTank(0x713b33, 25, 248, true),
+  createTank(0x684036, -36, 270, true),
+  createTank(0x80503b, 36, 292, true)
+];
+if (missionId >= 9) {
+  enemies.push(createTank(0x70483b, -31, 324, true));
+  if (missionId === 10) enemies.push(createTank(0x5d4940, 31, 340, true));
+}
+enemies.forEach((tank, index) => {
+  tank.soundClass = index % 3 === 0 ? 'heavy' : 'light';
+  if (missionId >= 9) { tank.hp = missionId === 9 ? 4 : 4; tank.maxHp = tank.hp; }
+});
+// Military compound scenery placed on BOTH sides of the battlefield.
+// Every military facility on both sides is registered as a destructible target.
+function createMilitaryFacility(x,z,kind) {
+ const g=new THREE.Group(), concrete=makeMat(0x74796d), pale=makeMat(0x969783), armor=makeMat(0x3b463b), dark=makeMat(0x202923), steel=makeMat(0x596354), glass=makeMat(0x29413b);
+ const cyl=(rt,rb,h,mat,xp,yp,zp,n=12)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),mat);m.position.set(xp,yp,zp);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+ if(kind==='hangar') {
+  // Aircraft hangar: broad body, pitched roof planes, segmented sliding doors and heavy portal frame.
+  addBox(g,18,.8,22,dark,0,.4,0); addBox(g,16,8.5,20,concrete,0,4.9,0);
+  const l=addBox(g,9.3,.75,22,pale,-4.25,9.45,0);l.rotation.z=-.28;
+  const r=addBox(g,9.3,.75,22,pale,4.25,9.45,0);r.rotation.z=.28;
+  addBox(g,13.2,6.1,.35,dark,0,3.55,-10.2);
+  for(let i=-2;i<=2;i++){addBox(g,2.45,5.75,.22,armor,i*2.55,3.55,-10.43);addBox(g,.1,5.8,.12,pale,i*2.55-1.22,3.55,-10.58);}
+  for(const sx of [-1,1]){addBox(g,.55,8.2,.65,pale,sx*7.7,4.65,-10.35);addBox(g,.7,.7,20,armor,sx*8.15,4.2,0);addBox(g,2.5,1,2.5,steel,sx*4.8,10.05,2.8);cyl(.55,.55,.16,pale,sx*4.8,10.65,2.8,16);}
+  for(let i=-2;i<=2;i++)addBox(g,.22,8.2,.28,steel,i*3.1,4.8,0);
+  addBox(g,3.5,1.4,2.5,armor,0,9,-2.8);
+ } else if(kind==='watchtower') {
+  // Watchtower: narrow high-rise shaft, projecting glazed observation room and rooftop radar.
+  addBox(g,10,.8,10,dark,0,.4,0); addBox(g,5.2,14.2,5.2,concrete,0,7.9,0);
+  addBox(g,7.8,1.1,7.8,armor,0,15.4,0); addBox(g,7,3.1,7,pale,0,17.35,0);
+  for(const sx of [-1,1])for(const sz of [-1,1])addBox(g,.18,2.6,.18,steel,sx*3.05,17.3,sz*3.05);
+  for(const side of [-1,1]){addBox(g,5.9,1.65,.16,glass,0,17.5,side*3.57);addBox(g,.16,1.8,5.9,glass,side*3.57,17.5,0);addBox(g,6.3,.22,.32,pale,0,18.55,side*3.57);addBox(g,.32,.22,6.3,pale,side*3.57,18.55,0);}
+  addBox(g,8.8,.25,8.8,steel,0,19.05,0);cyl(.18,.25,.5,dark,0,19.4,0);cyl(.07,.07,3.6,pale,0,21.35,0,8);
+  const dish=new THREE.Mesh(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.5),pale);dish.position.set(1.2,20.2,0);dish.rotation.x=-Math.PI/2;g.add(dish);
+  for(const sx of [-1,1])addBox(g,.55,13.2,.55,armor,sx*2.65,7.2,0);
+ } else if(kind==='bunker') {
+  // Bunker: low wide pillbox with sloped shoulders, armored firing slit and blast-resistant skirts.
+  addBox(g,15,.9,14,dark,0,.45,0);addBox(g,13.5,3.7,12.5,concrete,0,2.55,0);
+  const l=addBox(g,7.2,1.5,12.9,pale,-3.3,4.65,0);l.rotation.z=-.2;
+  const r=addBox(g,7.2,1.5,12.9,pale,3.3,4.65,0);r.rotation.z=.2;
+  addBox(g,7.4,1.3,.28,armor,0,3.05,-6.38);addBox(g,6.4,.62,.12,glass,0,3.1,-6.58);
+  for(let i=-2;i<=2;i++)addBox(g,.12,.75,.18,steel,i*1.45,3.1,-6.7);
+  addBox(g,3,2.2,.35,dark,0,1.55,-6.55);addBox(g,3.7,.28,.6,pale,0,2.75,-6.6);
+  for(const sx of [-1,1]){addBox(g,.7,3.5,13,armor,sx*6.75,2.2,0);cyl(.34,.34,.18,pale,sx*5.2,4.6,-2);}
+  addBox(g,3.2,.8,2.8,armor,0,5,1.8);
+ } else {
+  // Barracks: two-storey mass, raised central command block and a clear window rhythm.
+  addBox(g,15,.8,13,dark,0,.4,0);addBox(g,13,6.2,11,concrete,0,3.9,0);
+  addBox(g,7.4,3.5,7.5,pale,0,8.65,.2);addBox(g,8,.4,8,armor,0,10.55,.2);
+  addBox(g,3.2,4.4,.45,armor,0,2.9,-5.7);addBox(g,2.35,3.6,.18,dark,0,2.9,-5.98);addBox(g,2,3.25,.1,steel,0,2.9,-6.12);
+  for(const side of [-1,1])for(let row=0;row<2;row++)for(let n=-1;n<=1;n++){const px=side*5.2,py=2.7+row*2.6,pz=n*3;addBox(g,.18,1.15,1.7,dark,px,py,pz);addBox(g,.12,.85,1.35,glass,px+side*.12,py,pz);addBox(g,.28,.15,1.9,pale,px+side*.13,py+.65,pz);}
+  for(const sx of [-1,1])addBox(g,.55,6,.65,pale,sx*6.45,3.8,-5.7);
+  addBox(g,4.4,1.2,3.4,steel,0,11.3,-.5);cyl(.12,.12,2.6,dark,2.4,12.4,0,8);
+ }
+ // Repeated access steps and corner armor visually anchor every structure to the ground.
+ for(const sx of [-1,1]){addBox(g,.35,1,.35,pale,sx*6.9,.95,-5.7);for(let n=0;n<4;n++)addBox(g,1.6,.22,.62,steel,sx*8,.16+n*.22,5.2-n*.42);}
+ g.position.set(x,0,z);scene.add(g);buildings.push({group:g,hp:3,maxHp:3,alive:true});return g;
+}
+// Original keyboard movement model retained; cat's jump/leg animation becomes tank tread animation.
+const keys = { forward: false, backward: false, left: false, right: false };
+let gameActive = false, missionFinished = false, score = 0, armor = 120, maxArmor = 120, captured = 0, lastShot = 0, nearbyCapture = null;
+let tankUpgrades = { armor:0, cannon:0, engine:0 };
+let selectedTankProfile = { id:'standard', armor:0, damage:0, speed:0, scale:1 };
+let tankEquipment = [];
+const CAMPAIGN_SAVE_KEY = 'tankAssaultCampaignSaveV1';
+function readCampaignSave() {
+  const fallback = { coins: 0, unlockedMission: 1, completedMissions: [], upgrades:{armor:0,cannon:0,engine:0}, ownedTanks:['standard'], selectedTank:'standard' };
+  try {
+    const raw = window.localStorage.getItem(CAMPAIGN_SAVE_KEY);
+    if (!raw) return fallback;
+    const data = JSON.parse(raw);
+    return {
+      coins: Number.isFinite(data.coins) && data.coins >= 0 ? Math.floor(data.coins) : 0,
+      unlockedMission: Number.isInteger(data.unlockedMission) ? Math.max(1, Math.min(10, data.unlockedMission)) : 1,
+      completedMissions: Array.isArray(data.completedMissions) ? data.completedMissions.filter(n => Number.isInteger(n) && n >= 1 && n <= 10) : [],
+      upgrades: {
+        armor: Number.isInteger(data.upgrades?.armor) ? Math.max(0, Math.min(3, data.upgrades.armor)) : 0,
+        cannon: Number.isInteger(data.upgrades?.cannon) ? Math.max(0, Math.min(3, data.upgrades.cannon)) : 0,
+        engine: Number.isInteger(data.upgrades?.engine) ? Math.max(0, Math.min(3, data.upgrades.engine)) : 0
+      },
+      ownedTanks: Array.isArray(data.ownedTanks) ? [...new Set(['standard', ...data.ownedTanks.filter(k => ['bastion','viper'].includes(k))])] : ['standard'],
+      selectedTank: ['standard','bastion','viper'].includes(data.selectedTank) ? data.selectedTank : 'standard',
+      equipment: Array.isArray(data.equipment) ? [...new Set(data.equipment.filter(k=>['armor','cannon','engine'].includes(k)))] : []
+    };
+  } catch (_) { return fallback; }
+}
+function writeCampaignSave(save) {
+  try { window.localStorage.setItem(CAMPAIGN_SAVE_KEY, JSON.stringify(save)); return true; }
+  catch (_) { return false; }
+}
+
+// Lightweight synthesized tank audio: no downloaded assets or network access required.
+let tankAudioContext = null;
+let engineOscillator = null, engineHarmonic = null, engineFilter = null, engineGain = null;
+function initializeTankAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    if (!tankAudioContext) {
+      tankAudioContext = new AudioContextClass();
+      engineOscillator = tankAudioContext.createOscillator();
+      engineHarmonic = tankAudioContext.createOscillator();
+      engineFilter = tankAudioContext.createBiquadFilter();
+      engineGain = tankAudioContext.createGain();
+      const harmonicGain = tankAudioContext.createGain();
+      engineOscillator.type = 'sawtooth';
+      engineOscillator.frequency.value = 42;
+      engineHarmonic.type = 'triangle';
+      engineHarmonic.frequency.value = 84;
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 185;
+      engineGain.gain.value = 0;
+      harmonicGain.gain.value = 0.22;
+      engineOscillator.connect(engineFilter);
+      engineHarmonic.connect(harmonicGain);
+      harmonicGain.connect(engineFilter);
+      engineFilter.connect(engineGain);
+      engineGain.connect(tankAudioContext.destination);
+      engineOscillator.start();
+      engineHarmonic.start();
+      const chainOscillator = tankAudioContext.createOscillator();
+      const chainFilter = tankAudioContext.createBiquadFilter();
+      const chainGain = tankAudioContext.createGain();
+      chainOscillator.type = 'square';
+      chainOscillator.frequency.value = 29;
+      chainFilter.type = 'bandpass';
+      chainFilter.frequency.value = 410;
+      chainFilter.Q.value = 0.8;
+      chainGain.gain.value = 0;
+      chainOscillator.connect(chainFilter);
+      chainFilter.connect(chainGain);
+      chainGain.connect(tankAudioContext.destination);
+      chainOscillator.start();
+      window.tankChainOscillator = chainOscillator;
+      window.tankChainGain = chainGain;
+    }
+    if (tankAudioContext.state === 'suspended') tankAudioContext.resume().catch(() => {});
+  } catch (_) { /* Audio is optional; gameplay must continue if unavailable. */ }
+}
+function updateTankEngineAudio(moving, speedRatio) {
+  if (!tankAudioContext || !engineGain || tankAudioContext.state !== 'running') return;
+  const now = tankAudioContext.currentTime;
+  const ratio = Math.max(0, Math.min(1.5, speedRatio || 0));
+  const profile = selectedTankProfile.id === 'bastion' ? 'heavy' : selectedTankProfile.id === 'viper' ? 'light' : 'medium';
+  const signature = profile === 'heavy' ? {base:31, harmonic:62, filter:132, chain:22, chainGain:0.034, gain:0.09} : profile === 'light' ? {base:52, harmonic:104, filter:245, chain:36, chainGain:0.019, gain:0.062} : {base:42, harmonic:84, filter:185, chain:29, chainGain:0.026, gain:0.075};
+  const targetGain = moving ? signature.gain : 0.012;
+  engineGain.gain.cancelScheduledValues(now);
+  engineGain.gain.setTargetAtTime(targetGain, now, moving ? 0.12 : 0.28);
+  engineOscillator.frequency.setTargetAtTime(moving ? signature.base + ratio * (profile === 'heavy' ? 8 : 16) : signature.base * 0.88, now, 0.16);
+  engineHarmonic.frequency.setTargetAtTime(moving ? signature.harmonic + ratio * (profile === 'heavy' ? 16 : 32) : signature.harmonic * 0.88, now, 0.16);
+  engineFilter.frequency.setTargetAtTime(moving ? signature.filter + ratio * 70 : signature.filter * 0.78, now, 0.2);
+  if (window.tankChainGain && window.tankChainOscillator) {
+    window.tankChainGain.gain.setTargetAtTime(moving ? signature.chainGain : 0, now, moving ? 0.09 : 0.18);
+    window.tankChainOscillator.frequency.setTargetAtTime(moving ? signature.chain + ratio * (profile === 'heavy' ? 5 : 10) : signature.chain * 0.78, now, 0.14);
+  }
+}
+function playTankCannonSound() {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const ctx = tankAudioContext;
+  const now = ctx.currentTime;
+  try {
+    const boom = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(112, now);
+    boom.frequency.exponentialRampToValueAtTime(38, now + 0.32);
+    boomGain.gain.setValueAtTime(0.0001, now);
+    boomGain.gain.exponentialRampToValueAtTime(0.42, now + 0.012);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    boom.connect(boomGain); boomGain.connect(ctx.destination);
+    boom.start(now); boom.stop(now + 0.44);
+
+    const sampleCount = Math.floor(ctx.sampleRate * 0.24);
+    const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const samples = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+    const noise = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const blastGain = ctx.createGain();
+    noise.buffer = noiseBuffer;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1450, now);
+    filter.frequency.exponentialRampToValueAtTime(260, now + 0.22);
+    blastGain.gain.setValueAtTime(0.0001, now);
+    blastGain.gain.exponentialRampToValueAtTime(0.24, now + 0.008);
+    blastGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    noise.connect(filter); filter.connect(blastGain); blastGain.connect(ctx.destination);
+    noise.start(now); noise.stop(now + 0.25);
+  } catch (_) { /* Ignore audio-device errors without interrupting the shot. */ }
+}
+// Subtle procedural battlefield ambience. It starts only after the player taps Start.
+let nextAmbientBattleSoundAt = 0;
+let lastRadioCalloutAt = 0;
+let radioHideTimer = null;
+let lowHpCalloutShown = false;
+function radioCallout(message, priority = false) {
+  const now = performance.now();
+  if (!priority && now - lastRadioCalloutAt < 4200) return;
+  lastRadioCalloutAt = now;
+  const panel = $('radio-alert');
+  panel.textContent = 'COMMAND · ' + message.toUpperCase();
+  panel.classList.toggle('warning', priority);
+  panel.classList.add('visible');
+  if (radioHideTimer) window.clearTimeout(radioHideTimer);
+  radioHideTimer = window.setTimeout(() => {
+    panel.classList.remove('visible', 'warning');
+  }, priority ? 2800 : 2400);
+  // A short radio chirp plus optional device text-to-speech; gameplay never depends on TTS.
+  if (tankAudioContext && tankAudioContext.state === 'running') {
+    try {
+      const ctx = tankAudioContext, start = ctx.currentTime;
+      [880, 660].forEach((frequency, index) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = frequency;
+        const t = start + index * 0.095;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.045, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.08);
+      });
+    } catch (_) {}
+  }
+  if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = 'en-US'; utterance.rate = 1.08; utterance.pitch = 0.82; utterance.volume = 0.72;
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {}
+  }
+}
+function playDistantBattleSound(kind = 'gunfire') {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const ctx = tankAudioContext, now = ctx.currentTime;
+  try {
+    const distant = kind === 'explosion';
+    const duration = distant ? 0.95 : 0.22;
+    const count = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, count, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      const envelope = distant ? Math.pow(1 - t, 2.8) : Math.pow(1 - t, 8);
+      data[i] = (Math.random() * 2 - 1) * envelope;
+    }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain(), pan = ctx.createStereoPanner();
+    source.buffer = buffer;
+    filter.type = distant ? 'lowpass' : 'bandpass';
+    filter.frequency.value = distant ? 520 : 1650;
+    filter.Q.value = distant ? 0.65 : 0.9;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(distant ? 0.075 : 0.028, now + (distant ? 0.035 : 0.002));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    pan.pan.value = (Math.random() - 0.5) * 1.5;
+    source.connect(filter); filter.connect(gain); gain.connect(pan); pan.connect(ctx.destination);
+    source.start(now); source.stop(now + duration + 0.02);
+    if (distant) {
+      const rumble = ctx.createOscillator(), rumbleGain = ctx.createGain();
+      rumble.type = 'sine';
+      rumble.frequency.setValueAtTime(58 + Math.random() * 24, now);
+      rumble.frequency.exponentialRampToValueAtTime(27, now + 0.82);
+      rumbleGain.gain.setValueAtTime(0.0001, now);
+      rumbleGain.gain.exponentialRampToValueAtTime(0.045, now + 0.06);
+      rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+      rumble.connect(rumbleGain); rumbleGain.connect(pan);
+      rumble.start(now); rumble.stop(now + 0.92);
+    }
+  } catch (_) { /* Ambient audio is optional. */ }
+}
+function updateBattlefieldAmbience() {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const now = performance.now();
+  if (!nextAmbientBattleSoundAt) nextAmbientBattleSoundAt = now + 4200 + Math.random() * 4500;
+  if (now < nextAmbientBattleSoundAt) return;
+  playDistantBattleSound(Math.random() < 0.38 ? 'explosion' : 'gunfire');
+  nextAmbientBattleSoundAt = now + 8500 + Math.random() * 10500;
+}
+function playBattlefieldImpactSound(destructive = false) {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const ctx = tankAudioContext, now = ctx.currentTime;
+  try {
+    const count = Math.floor(ctx.sampleRate * (destructive ? 0.62 : 0.19));
+    const buffer = ctx.createBuffer(1, count, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < count; i++) {
+      const t = i / count;
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, destructive ? 2.4 : 4.2);
+    }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    source.buffer = buffer;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(destructive ? 1050 : 780, now);
+    filter.frequency.exponentialRampToValueAtTime(95, now + (destructive ? 0.58 : 0.18));
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(destructive ? 0.42 : 0.18, now + 0.009);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (destructive ? 0.62 : 0.2));
+    source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    source.start(now); source.stop(now + (destructive ? 0.64 : 0.21));
+    if (destructive) {
+      const boom = ctx.createOscillator(), boomGain = ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(76, now);
+      boom.frequency.exponentialRampToValueAtTime(28, now + 0.52);
+      boomGain.gain.setValueAtTime(0.0001, now);
+      boomGain.gain.exponentialRampToValueAtTime(0.34, now + 0.018);
+      boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+      boom.connect(boomGain); boomGain.connect(ctx.destination);
+      boom.start(now); boom.stop(now + 0.6);
+    }
+  } catch (_) { /* Optional sound effects never block combat. */ }
+}
+function playEnemyTankShotSound(soundClass = 'light') {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const ctx = tankAudioContext, now = ctx.currentTime;
+  try {
+    const heavy = soundClass === 'heavy';
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+    osc.type = heavy ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(heavy ? 76 : 142, now);
+    osc.frequency.exponentialRampToValueAtTime(heavy ? 29 : 54, now + (heavy ? 0.52 : 0.29));
+    filter.type = 'lowpass'; filter.frequency.setValueAtTime(heavy ? 620 : 1450, now);
+    filter.frequency.exponentialRampToValueAtTime(heavy ? 150 : 330, now + (heavy ? 0.48 : 0.26));
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(heavy ? 0.22 : 0.12, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (heavy ? 0.55 : 0.31));
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + (heavy ? 0.57 : 0.33));
+  } catch (_) { /* Optional enemy audio. */ }
+}
+function playMetalTankImpactSound() {
+  if (!tankAudioContext || tankAudioContext.state !== 'running') return;
+  const ctx = tankAudioContext, now = ctx.currentTime;
+  try {
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(185, now + 0.16);
+    filter.type = 'bandpass'; filter.frequency.value = 520; filter.Q.value = 1.8;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.2);
+  } catch (_) { /* Optional sound effect. */ }
+}
+
+let cameraShake = 0;
+function requestCameraShake(intensity = 0.35) { cameraShake = Math.min(1.25, Math.max(cameraShake, intensity)); }
+const moveSpeed = 28;
+const rotateSpeed = 1.9;
+const shells = [];
+const effects = [];
+function spawnExplosion(position, strength = 1) {
+  if (typeof player !== 'undefined' && player.group.position.distanceTo(position) < 92) requestCameraShake(Math.min(0.72, 0.16 + strength * 0.18));
+  const flash = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 20, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  flash.position.copy(position); flash.scale.setScalar(0.8 * strength); scene.add(flash);
+  effects.push({ mesh: flash, life: 0.34, maxLife: 0.34, velocity: new THREE.Vector3(0, 0.7, 0), flash: true });
+  const shockwave = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffc36a, transparent: true, opacity: 0.82, depthWrite: false }));
+  shockwave.rotation.x = Math.PI / 2; shockwave.position.copy(position); scene.add(shockwave);
+  effects.push({ mesh: shockwave, life: 0.58, maxLife: 0.58, velocity: new THREE.Vector3(0, 0.12, 0), ring: true });
+  const colors = [0xffd166, 0xff783d, 0x57534a, 0x292d28, 0xb7a17b];
+  for (let i = 0; i < 22; i++) {
+    const material = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 0.96, depthWrite: false });
+    const geometry = i % 4 === 0 ? new THREE.BoxGeometry(0.45, 0.45, 0.45) : new THREE.SphereGeometry(0.22 + Math.random() * 0.22, 7, 6);
+    const particle = new THREE.Mesh(geometry, material);
+    particle.position.copy(position);
+    particle.position.y += (Math.random() - 0.5) * 2;
+    const velocity = new THREE.Vector3((Math.random() - 0.5) * 12, 3 + Math.random() * 13, (Math.random() - 0.5) * 12).multiplyScalar(strength);
+    scene.add(particle);
+    effects.push({ mesh: particle, life: 0.8 + Math.random() * 0.7, maxLife: 1.5, velocity, flash: false });
+  }
+  for (let i = 0; i < 7; i++) {
+    const smoke = new THREE.Mesh(
+      new THREE.SphereGeometry(0.7 + Math.random() * 0.45, 8, 7),
+      new THREE.MeshBasicMaterial({ color: 0x454943, transparent: true, opacity: 0.38, depthWrite: false })
+    );
+    smoke.position.copy(position);
+    smoke.position.x += (Math.random() - 0.5) * 2.5;
+    smoke.position.z += (Math.random() - 0.5) * 2.5;
+    scene.add(smoke);
+    effects.push({ mesh: smoke, life: 1.5 + Math.random() * 0.7, maxLife: 2.2, velocity: new THREE.Vector3((Math.random() - 0.5) * 1.8, 2.2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.8), flash: false, smoke: true });
+  }
+}
+function updateEffects(delta) {
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const effect = effects[i];
+    effect.life -= delta;
+    effect.mesh.position.addScaledVector(effect.velocity, delta);
+    if (!effect.smoke) effect.velocity.y -= 12 * delta;
+    const progress = 1 - Math.max(0, effect.life) / effect.maxLife;
+    if (effect.ring) {
+      const radius = 1 + progress * 8.5;
+      effect.mesh.scale.set(radius, radius, radius);
+      effect.mesh.material.opacity = Math.max(0, 0.82 * (1 - progress));
+    } else if (effect.flash) {
+      effect.mesh.scale.setScalar(0.8 + progress * 5.5);
+      effect.mesh.material.opacity = Math.max(0, effect.life / effect.maxLife);
+    } else {
+      effect.mesh.rotation.x += delta * 2.4;
+      effect.mesh.rotation.y += delta * 3.1;
+      effect.mesh.material.opacity = Math.max(0, (effect.smoke ? 0.38 : 0.96) * effect.life / effect.maxLife);
+      if (effect.smoke) effect.mesh.scale.multiplyScalar(1 + delta * 0.9);
+    }
+    if (effect.life <= 0) {
+      scene.remove(effect.mesh);
+      if (effect.mesh.geometry) effect.mesh.geometry.dispose();
+      if (effect.mesh.material) effect.mesh.material.dispose();
+      effects.splice(i, 1);
+    }
+  }
+}
+function updateHud() {
+  $('score').textContent = String(Math.floor(score));
+  $('friendly').textContent = String(1 + allies.filter(tank => !tank.disabled).length);
+  $('armor').textContent = String(Math.max(0, Math.ceil(armor)));
+  $('max-hp').textContent = String(maxArmor);
+  const hpRatio = Math.max(0, Math.min(1, armor / maxArmor));
+  $('hp-fill').style.width = (hpRatio * 100) + '%';
+  $('hp-fill').style.background = hpRatio > 0.55 ? 'linear-gradient(90deg,#78bd64,#b6d77b)' : hpRatio > 0.25 ? 'linear-gradient(90deg,#d9b64e,#e9d27b)' : 'linear-gradient(90deg,#c44d3d,#ef8a62)';
+  if (gameActive && hpRatio <= 0.35 && !lowHpCalloutShown) {
+    lowHpCalloutShown = true;
+    radioCallout('هشدار: زره تانک بحرانی است! عقب‌نشینی کنید و از تانک محافظت کنید.', true);
+  }
+  $('targets').textContent = String(buildings.filter(item => item.alive).length);
+  $('enemies').textContent = String(enemies.filter(item => !item.disabled && !item.captured).length);
+  $('captured').textContent = String(captured);
+  if (armor <= 0) finishMission(false);
+  if (buildings.every(item => !item.alive) && enemies.every(item => item.disabled || item.captured)) finishMission(true);
+}
+function finishMission(won) {
+  if (!gameActive || missionFinished) return;
+  missionFinished = true;
+  gameActive = false;
+  let rewardText = '';
+  if (won) {
+    const save = readCampaignSave();
+    const alreadyCompleted = save.completedMissions.includes(missionId);
+    const reward = missionId === 10 ? 550 : missionId === 9 ? 500 : missionId === 8 ? 450 : missionId === 7 ? 400 : missionId === 6 ? 350 : missionId === 5 ? 300 : missionId === 4 ? 250 : missionId === 3 ? 200 : missionId === 2 ? 150 : 100;
+    if (!alreadyCompleted) {
+      save.completedMissions.push(missionId);
+      save.coins += reward;
+    }
+    save.unlockedMission = Math.max(save.unlockedMission, Math.min(10, missionId + 1));
+    writeCampaignSave(save);
+    rewardText = alreadyCompleted ? ' این مأموریت قبلاً کامل شده است؛ سکه اضافی دریافت نمی‌کنید.' : ' جایزه: ' + reward + ' سکه به موجودی کمپین شما اضافه شد.';
+  } else {
+    rewardText = ' سکه‌ای دریافت نشد. تانک را تعمیر کنید و دوباره تلاش کنید.';
+  }
+  $('dialog-title').textContent = won ? 'مأموریت کامل شد' : 'تانک از کار افتاد';
+  $('dialog-copy').textContent = (won ? 'پایگاه دشمن نابود شد. پیشرفت کمپین ذخیره شد.' : 'تمام زره تانک شما از بین رفت.') +
+    ' تانک‌های تسخیرشده: ' + captured + '. امتیاز نبرد: ' + score + '.' + rewardText;
+  $('start').textContent = won ? 'بازگشت به کمپین' : 'تلاش دوباره';
+  $('overlay').style.display = 'flex';
+  if (won) window.setTimeout(() => { window.location.replace('./index.html'); }, 3000);
+}
+function startMission() {
+  missionFinished = false;
+  const campaign = readCampaignSave();
+  if (missionId > campaign.unlockedMission) {
+    $('dialog-title').textContent = 'مأموریت قفل است';
+    $('dialog-copy').textContent = 'برای آزاد کردن این مأموریت، عملیات قبلی را کامل کنید.';
+    $('start').textContent = 'بازگشت به کمپین';
+    $('start').onclick = () => window.location.replace('./index.html');
+    $('overlay').style.display = 'flex';
+    return;
+  }
+  $('stage').textContent = String(missionId);
+  $('mission').textContent = missionId === 8 ? 'MISSION 08 · URBAN SIEGE: Fight through a damaged city, destroy six fortified positions and defeat eight defenders.' : missionId === 7 ? 'MISSION 07 · FROZEN FRONT: Destroy six ice-fortified strongpoints and disable eight defenders. Watch your HP on the snow.' : missionId === 6 ? 'MISSION 06 · MOUNTAIN PASS: Destroy six mountain strongpoints and disable eight defenders. Use the rocky ridges for cover.' : missionId === 5 ? 'MISSION 05 · JUNGLE COMMAND: Clear six camouflaged strongpoints and disable eight defenders. Use the clearings and watch your HP.' : missionId === 4 ? 'MISSION 04 · DESERT FORTRESS: Destroy six desert strongpoints and disable eight defenders. Use rocky cover and watch your HP.' : missionId === 3 ? 'MISSION 03 · ARMOR CLASH: Destroy six fortified structures and disable eight heavy defenders. Watch your HP and use cover.' : missionId === 2 ? 'MISSION 02 · OUTPOST STRIKE: Destroy four fortified outpost structures and disable six reinforced defenders. Enemy fire is more aggressive.' : 'MISSION 01 · TRAINING GROUNDS: Destroy four enemy-base buildings and disable six hostile tanks.';
+  $('start').onclick = null;
+  tankUpgrades = campaign.upgrades || { armor:0, cannon:0, engine:0 };
+  tankEquipment = campaign.equipment || [];
+  const tankProfiles = {
+    standard: { id:'standard', armor:0, damage:0, speed:0, scale:1 },
+    bastion: { id:'bastion', armor:30, damage:0, speed:0, scale:1.10 },
+    viper: { id:'viper', armor:0, damage:0, speed:0.20, scale:0.94 }
+  };
+  selectedTankProfile = tankProfiles[campaign.selectedTank] || tankProfiles.standard;
+  if (!campaign.ownedTanks.includes(selectedTankProfile.id)) selectedTankProfile = tankProfiles.standard;
+  player.group.scale.set(selectedTankProfile.scale, selectedTankProfile.id==='bastion'?1.04:1, selectedTankProfile.scale);
+  addPlayerEquipmentVisuals(tankEquipment, selectedTankProfile.id);
+  maxArmor = 120 + tankUpgrades.armor * 20 + selectedTankProfile.armor + (tankEquipment.includes('armor')?15:0); armor = maxArmor; score = 0; captured = 0; lastShot = 0; player.lastShot = 0; nearbyCapture = null;
+  player.group.position.set(0, 0, 0); player.group.rotation.set(0, 0, 0); player.turret.rotation.set(0, 0, 0);
+  const buildingLayouts = {1:[[-6,128],[6,164],[-6,205],[6,246]],2:[[-22,116],[22,132],[-22,176],[22,192]],3:[[-22,116],[22,132],[-22,176],[22,192],[-12,282],[12,310]],4:[[-25,122],[25,138],[-23,184],[23,200],[-13,268],[14,300]],5:[[-24,116],[24,132],[-20,180],[20,196],[-12,264],[13,300]],6:[[-28,118],[28,136],[-25,184],[25,202],[-16,270],[17,304]],7:[[-26,112],[26,130],[-24,178],[24,194],[-14,266],[15,302]],8:[[-20,116],[20,132],[-23,182],[23,198],[-16,268],[16,304]]};
+  const activeBuildingCount = missionId >= 3 ? 6 : 4;
+  buildings.forEach((item,index) => {
+    item.alive = index < activeBuildingCount; item.maxHp = missionId >= 3 ? 5 : missionId === 2 ? 4 : 3; item.hp = item.maxHp;
+    item.group.visible = item.alive; item.group.scale.set(1,1,1); if(item.wreck){scene.remove(item.wreck);item.wreck.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material){if(Array.isArray(node.material))node.material.forEach(mat=>mat.dispose());else node.material.dispose();}});item.wreck=null;}
+    if (item.alive) item.group.position.set(buildingLayouts[missionId][index][0],0,buildingLayouts[missionId][index][1]);
+  });
+  allies.forEach((item, index) => {
+    item.disabled = false; item.hp = item.maxHp; item.group.visible = true;
+    const positions = [[-13,-17],[13,-19],[-24,-34],[24,-37]][index];
+    item.group.position.set(positions[0], 0, positions[1]);
+    item.group.rotation.set(0, 0, 0); item.turret.rotation.set(0, 0, 0); item.lastShot = 0;
+  });
+  enemies.forEach((item, index) => {
+    clearWreckFire(item);
+    item.disabled = false; item.captured = false; item.group.visible = true;
+    const enemyLayouts = {1:[[-26,82],[27,96],[-29,151],[30,173],[-24,226],[25,248],[-36,270],[36,292]],2:[[-34,78],[34,88],[-35,142],[35,154],[-30,202],[30,214],[-36,258],[36,278]],3:[[-34,78],[34,88],[-35,142],[35,154],[-30,202],[30,214],[-36,270],[36,292]],4:[[-38,88],[38,102],[-35,156],[35,170],[-31,224],[31,238],[-38,278],[38,294]],5:[[-36,82],[36,96],[-34,150],[34,164],[-30,218],[30,232],[-36,270],[36,286]],6:[[-40,84],[40,98],[-36,152],[36,166],[-32,220],[32,234],[-40,274],[40,290]],7:[[-38,80],[38,94],[-35,148],[35,162],[-31,216],[31,230],[-38,270],[38,286]],8:[[-34,82],[34,96],[-37,150],[37,164],[-33,218],[33,232],[-39,270],[39,286]]};
+    const activeEnemyCount = missionId >= 3 ? 8 : 6;
+    const positions = enemyLayouts[missionId][index];
+    item.disabled = index >= activeEnemyCount; item.captured = false; item.group.visible = index < activeEnemyCount;
+    item.maxHp = missionId >= 3 ? 5 : missionId === 2 ? 4 : 3; item.hp = item.maxHp;
+    if (index < activeEnemyCount) item.group.position.set(positions[0], 0, positions[1]);
+    item.group.rotation.set(0, 0, 0); item.turret.rotation.set(0, 0, 0); item.lastShot = performance.now() + index * 650;
+  });
+  shells.forEach(shell => scene.remove(shell.mesh)); shells.length = 0;
+  effects.forEach(effect => { scene.remove(effect.mesh); effect.mesh.geometry.dispose(); effect.mesh.material.dispose(); }); effects.length = 0;
+  Object.keys(keys).forEach(key => keys[key] = false);
+  $('overlay').style.display = 'none'; $('capture').style.display = 'none';
+  initializeTankAudio();
+  nextAmbientBattleSoundAt = performance.now() + 4200 + Math.random() * 3500;
+  lowHpCalloutShown = false;
+  gameActive = true; updateHud();
+  radioCallout('تمام واحدها حرکت کنند! مواضع دشمن را نابود کنید و مراقب زره تانک باشید.', true);
+}
+$('start').addEventListener('click', () => {
+  if (missionId > readCampaignSave().unlockedMission) { window.location.replace('./index.html'); return; }
+  if (missionFinished && $('dialog-title').textContent === 'مأموریت کامل شد') {
+    window.location.replace('./index.html');
+    return;
+  }
+  startMission();
+});
+
+function bindHold(id, key) {
+  const button = $(id);
+  const down = event => { event.preventDefault(); keys[key] = true; };
+  const up = event => { event.preventDefault(); keys[key] = false; };
+  button.addEventListener('pointerdown', down);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(name => button.addEventListener(name, up));
+}
+bindHold('go', 'forward'); bindHold('reverse', 'backward'); bindHold('turn-left', 'left'); bindHold('turn-right', 'right');
+window.addEventListener('keydown', event => {
+  if (event.code === 'KeyW' || event.code === 'ArrowUp') keys.forward = true;
+  if (event.code === 'KeyS' || event.code === 'ArrowDown') keys.backward = true;
+  if (event.code === 'KeyA' || event.code === 'ArrowLeft') keys.left = true;
+  if (event.code === 'KeyD' || event.code === 'ArrowRight') keys.right = true;
+  if (event.code === 'Space') { event.preventDefault(); fireShell(player, false); }
+});
+window.addEventListener('keyup', event => {
+  if (event.code === 'KeyW' || event.code === 'ArrowUp') keys.forward = false;
+  if (event.code === 'KeyS' || event.code === 'ArrowDown') keys.backward = false;
+  if (event.code === 'KeyA' || event.code === 'ArrowLeft') keys.left = false;
+  if (event.code === 'KeyD' || event.code === 'ArrowRight') keys.right = false;
+});
+
+// Dragging over the inherited third-person game scene rotates the turret for mobile touch aiming.
+let aiming = false, lastAimX = 0;
+renderer.domElement.addEventListener('pointerdown', event => { aiming = true; lastAimX = event.clientX; });
+window.addEventListener('pointerup', () => aiming = false);
+window.addEventListener('pointercancel', () => aiming = false);
+window.addEventListener('pointermove', event => {
+  if (!aiming || !gameActive) return;
+  const dx = event.clientX - lastAimX; lastAimX = event.clientX;
+  player.turret.rotation.y -= dx * 0.009;
+});
+$('fire').addEventListener('pointerdown', event => { event.preventDefault(); fireShell(player, false); });
+$('capture').addEventListener('pointerdown', event => {
+  event.preventDefault();
+  if (!nearbyCapture || !nearbyCapture.disabled || nearbyCapture.captured) return;
+  nearbyCapture.captured = true; nearbyCapture.group.visible = false; captured += 1; score += 150;
+  nearbyCapture = null; $('capture').style.display = 'none'; updateHud();
+});
+
+function fireShell(tank, hostile, targetTank = null) {
+  if (!gameActive) return;
+  const now = performance.now();
+  if (!hostile && now - tank.lastShot < 620) return;
+  if (!hostile) { tank.lastShot = now; playTankCannonSound(); }
+  tank.group.updateMatrixWorld(true);
+  const origin = new THREE.Vector3(0, 0.1, 5.2).applyMatrix4(tank.turret.matrixWorld);
+  const direction = targetTank ? targetTank.group.position.clone().add(new THREE.Vector3(0,1.1,0)).sub(origin).normalize() : new THREE.Vector3(0, 0, 1).applyQuaternion(tank.turret.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  const shellMat = new THREE.MeshBasicMaterial({ color: hostile ? 0xff7146 : 0xffdf83 });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), shellMat);
+  mesh.position.copy(origin); scene.add(mesh);
+  shells.push({ mesh, direction, speed: hostile ? 56 : 78, hostile, targetTank, life: 5.5, previousPosition: origin.clone() });
+}
+function clearWreckFire(target) {
+  if (!target.fireRig) return;
+  target.group.remove(target.fireRig);
+  target.fireRig.traverse(node => {
+    if (node.geometry) node.geometry.dispose();
+    if (node.material) {
+      if (Array.isArray(node.material)) node.material.forEach(material => material.dispose());
+      else node.material.dispose();
+    }
+  });
+  target.fireRig = null;
+  target.fireParts = null;
+}
+function igniteWreck(target) {
+  if (target.fireRig) return;
+  const rig = new THREE.Group();
+  target.group.add(rig);
+  target.fireParts = [];
+  const flamePalette = [0xff3d12, 0xff741a, 0xffbd36, 0xffe18a];
+  const flameSpots = [
+    [-1.25, 1.85, -0.75], [0.35, 1.9, 0.25], [1.15, 1.72, -1.15]
+  ];
+  flameSpots.forEach((spot, index) => {
+    const outer = new THREE.Mesh(
+      new THREE.ConeGeometry(0.56, 1.95, 16),
+      new THREE.MeshBasicMaterial({ color: flamePalette[index], transparent: true, opacity: 0.88, depthWrite: false })
+    );
+    outer.position.set(spot[0], spot[1], spot[2]);
+    rig.add(outer);
+    target.fireParts.push({ mesh: outer, kind: 'flame', baseY: spot[1], phase: index * 1.7, size: 1 });
+    const inner = new THREE.Mesh(
+      new THREE.ConeGeometry(0.29, 1.12, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffe36b, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    inner.position.set(spot[0], spot[1] - 0.08, spot[2] + 0.05);
+    rig.add(inner);
+    target.fireParts.push({ mesh: inner, kind: 'flame', baseY: spot[1] - 0.08, phase: index * 1.7 + 0.8, size: 0.62 });
+  });
+  for (let i = 0; i < 5; i++) {
+    const smoke = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62 + Math.random() * 0.3, 9, 8),
+      new THREE.MeshBasicMaterial({ color: 0x373a35, transparent: true, opacity: 0.24, depthWrite: false })
+    );
+    smoke.position.set((Math.random() - 0.5) * 2.4, 2.7 + i * 0.45, (Math.random() - 0.5) * 2.4);
+    rig.add(smoke);
+    target.fireParts.push({ mesh: smoke, kind: 'smoke', phase: i * 0.19, baseY: smoke.position.y, size: 0.62 });
+  }
+  const fireLight = new THREE.PointLight(0xff5b18, 2.1, 18, 2);
+  fireLight.position.set(0, 2.2, 0);
+  rig.add(fireLight);
+  target.fireLight = fireLight;
+  target.fireRig = rig;
+}
+function updateWreckFires() {
+  const time = performance.now() * 0.001;
+  for (const tank of enemies) {
+    if (!tank.fireRig || tank.captured) continue;
+    for (const part of tank.fireParts || []) {
+      const t = time * (part.kind === 'smoke' ? 0.45 : 8) + part.phase;
+      if (part.kind === 'flame') {
+        const flicker = 0.82 + 0.22 * Math.sin(t);
+        part.mesh.scale.set(part.size * flicker, part.size * (0.85 + 0.38 * Math.sin(t * 1.3)), part.size * flicker);
+        part.mesh.position.y = part.baseY + Math.sin(t * 0.8) * 0.1;
+        part.mesh.material.opacity = 0.68 + 0.22 * (0.5 + 0.5 * Math.sin(t * 1.7));
+      } else {
+        const phase = (time * 0.32 + part.phase) % 1;
+        part.mesh.position.y = part.baseY + phase * 2.8;
+        part.mesh.position.x = Math.sin(time + part.phase * 9) * 0.7;
+        part.mesh.scale.setScalar(part.size * (0.8 + phase * 1.45));
+        part.mesh.material.opacity = 0.26 * (1 - phase);
+      }
+    }
+    if (tank.fireLight) tank.fireLight.intensity = 1.5 + 0.85 * (0.5 + 0.5 * Math.sin(time * 13 + tank.movePhase));
+  }
+}
+function disableEnemyTank(target) {
+  if (target.disabled || target.captured) return;
+  target.hp -= 1 + tankUpgrades.cannon + selectedTankProfile.damage;
+  if (target.hp <= 0) {
+    target.disabled = true;
+    target.group.rotation.z = 0.10;
+    target.group.position.y = -0.06;
+    const wreckBlast = target.group.position.clone(); wreckBlast.y += 1.5;
+    playBattlefieldImpactSound(true);
+    spawnExplosion(wreckBlast, 0.62);
+    igniteWreck(target);
+    score += 60;
+  }
+}
+function createBuildingRubble(target) {
+  const rubble = new THREE.Group(), origin = target.group.position.clone();
+  const bounds = new THREE.Box3().setFromObject(target.group), size = bounds.getSize(new THREE.Vector3());
+  const mats = [0x555653,0x77766f,0x8c877a,0x3e4543].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+  for(let i=0;i<18;i++){
+    const w=1.1+Math.random()*3.2,h=.35+Math.random()*1.25,d=.8+Math.random()*2.4;
+    const chunk=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats[i%4]);
+    chunk.position.set((Math.random()-.5)*size.x*.9,h*.48,(Math.random()-.5)*size.z*.9);
+    chunk.rotation.set((Math.random()-.5)*.24,Math.random()*Math.PI,(Math.random()-.5)*.42);
+    chunk.castShadow=true;chunk.receiveShadow=true;rubble.add(chunk);
+  }
+  for(let i=0;i<7;i++){
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,3+Math.random()*4),new THREE.MeshStandardMaterial({color:0x343b38,roughness:.9,metalness:.25}));
+    beam.position.set((Math.random()-.5)*size.x*.7,.35+Math.random()*.55,(Math.random()-.5)*size.z*.7);
+    beam.rotation.set((Math.random()-.5)*.2,Math.random()*Math.PI,(Math.random()-.5)*.5);beam.castShadow=true;rubble.add(beam);
+  }
+  rubble.position.copy(origin);scene.add(rubble);target.wreck=rubble;
+  for(let i=0;i<4;i++){
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.45,2+Math.random()*2,7),new THREE.MeshBasicMaterial({color:i%2?0xff7a22:0xffc044,transparent:true,opacity:.78,depthWrite:false}));
+    flame.position.set(origin.x+(Math.random()-.5)*size.x*.55,1+Math.random()*1.2,origin.z+(Math.random()-.5)*size.z*.55);
+    scene.add(flame);effects.push({mesh:flame,life:5+Math.random()*2,maxLife:7,velocity:new THREE.Vector3(0,.35,0),flash:false,smoke:true});
+  }
+  for(let i=0;i<5;i++){
+    const smoke=new THREE.Mesh(new THREE.SphereGeometry(1+Math.random()*.7,8,7),new THREE.MeshBasicMaterial({color:0x343a38,transparent:true,opacity:.42,depthWrite:false}));
+    smoke.position.set(origin.x+(Math.random()-.5)*size.x*.4,2+Math.random()*2,origin.z+(Math.random()-.5)*size.z*.4);
+    scene.add(smoke);effects.push({mesh:smoke,life:4+Math.random()*2,maxLife:6,velocity:new THREE.Vector3((Math.random()-.5)*.6,1+Math.random(),(Math.random()-.5)*.6),flash:false,smoke:true});
+  }
+}
+function damageBuilding(target) {
+  if (!target.alive) return;
+  target.hp -= 1 + tankUpgrades.cannon;
+  const impactPoint = target.group.position.clone();
+  impactPoint.y += Math.max(2.5, target.group.scale.y * 4.5);
+  playBattlefieldImpactSound(target.hp <= 0);
+  spawnExplosion(impactPoint, target.hp <= 0 ? 1.9 : 0.72);
+  if (target.hp <= 0) {
+    target.alive = false; target.group.visible = false;
+    createBuildingRubble(target);
+    const finalBlast=target.group.position.clone();finalBlast.y+=2.5;
+    spawnExplosion(finalBlast,2.1);
+    score += 100;
+  } else target.group.scale.y = Math.max(.62,target.group.scale.y-.045);
+}
+function segmentHitsGroup(previousPosition, currentPosition, group, padding = 1.4) {
+  group.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(group);
+  bounds.expandByScalar(padding);
+  const segment = currentPosition.clone().sub(previousPosition);
+  const segmentLength = segment.length();
+  if (segmentLength < 0.0001) return bounds.containsPoint(currentPosition);
+  const ray = new THREE.Ray(previousPosition, segment.multiplyScalar(1 / segmentLength));
+  const hitPoint = ray.intersectBox(bounds, new THREE.Vector3());
+  return !!hitPoint && hitPoint.distanceTo(previousPosition) <= segmentLength + 0.25;
+}
+function damageFriendlyTank(target) {
+  if(target.disabled)return;
+  target.hp=Math.max(0,target.hp-(missionId>=9?2:1));
+  playMetalTankImpactSound();
+  if(target.hp<=0){
+    target.disabled=true;target.group.rotation.z=.16;target.group.position.y=-.12;
+    const blast=target.group.position.clone();blast.y+=1.6;spawnExplosion(blast,.8);igniteWreck(target);
+    radioCallout('تانک خودی نابود شد! از نیروهای باقی‌مانده محافظت کنید.',true);
+  }
+  updateHud();
+}
+function processShellHit(position, hostile) {
+  if (hostile) { requestCameraShake(0.78); playMetalTankImpactSound(); const incomingDamage = missionId === 10 ? 19 : missionId === 9 ? 18 : missionId === 8 ? 17 : missionId === 7 ? 16 : missionId === 6 ? 15 : missionId === 5 ? 14 : missionId === 4 ? 13 : missionId === 3 ? 12 : missionId === 2 ? 10 : 8; armor = Math.max(0, armor - Math.max(4, incomingDamage - tankUpgrades.armor * 2)); updateHud(); return; }
+  let nearest = null, nearestDistance = 7;
+  for (const building of buildings) {
+    if (!building.alive) continue;
+    building.group.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(building.group);
+    const distance = bounds.distanceToPoint(position);
+    if (distance < nearestDistance) { nearest = building; nearestDistance = distance; }
+  }
+  for (const enemy of enemies) {
+    if (enemy.disabled || enemy.captured) continue;
+    enemy.group.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(enemy.group);
+    const distance = bounds.distanceToPoint(position);
+    if (distance < nearestDistance) { nearest = enemy; nearestDistance = distance; }
+  }
+  if (!nearest) return;
+  if (nearest.enemy) disableEnemyTank(nearest); else damageBuilding(nearest);
+  updateHud();
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.04);
+  if (gameActive) {
+    // Adapted from the original cat's WASD movement and turn-speed logic.
+    if (keys.left) player.group.rotation.y += rotateSpeed * delta;
+    if (keys.right) player.group.rotation.y -= rotateSpeed * delta;
+    const equippedEngineBonus = tankEquipment.includes('engine') ? 0.08 : 0;
+    const upgradedMoveSpeed = moveSpeed * (1 + tankUpgrades.engine * 0.1 + selectedTankProfile.speed + equippedEngineBonus);
+    if (keys.forward) { player.group.translateZ(upgradedMoveSpeed * delta); score += delta * 2; }
+    if (keys.backward) player.group.translateZ(-upgradedMoveSpeed * 0.62 * delta);
+    player.group.position.x = THREE.MathUtils.clamp(player.group.position.x, -battlefieldHalfWidth, battlefieldHalfWidth);
+    player.group.position.z = THREE.MathUtils.clamp(player.group.position.z, -30, 310);
+    const moving = keys.forward || keys.backward;
+    updateTankEngineAudio(moving, upgradedMoveSpeed / moveSpeed);
+    player.wheels.forEach((wheel, index) => { wheel.rotation.x = moving ? Math.sin(performance.now() * 0.012) * 0.4 : 0; });
+    player.group.position.y = moving ? Math.abs(Math.sin(performance.now() * 0.009)) * 0.035 : 0;
+
+    // Enemy tanks choose the nearest living friendly vehicle or the player.
+    for (const enemy of enemies) {
+      if (enemy.disabled || enemy.captured) continue;
+      const candidates = [{tank:player,isPlayer:true}, ...allies.filter(t=>!t.disabled).map(t=>({tank:t,isPlayer:false}))];
+      let targetInfo=null, distance=Infinity;
+      for(const candidate of candidates){const d=enemy.group.position.distanceTo(candidate.tank.group.position);if(d<distance){distance=d;targetInfo=candidate;}}
+      if(!targetInfo) continue;
+      const target=targetInfo.tank, dx=target.group.position.x-enemy.group.position.x, dz=target.group.position.z-enemy.group.position.z;
+      const desired=Math.atan2(dx,dz); let turn=desired-enemy.group.rotation.y;
+      while(turn>Math.PI)turn-=Math.PI*2; while(turn< -Math.PI)turn+=Math.PI*2;
+      enemy.turret.rotation.y+=THREE.MathUtils.clamp(turn-enemy.turret.rotation.y,-1.2*delta,1.2*delta);
+      const enemyMoving=distance>25&&distance<125;
+      if(enemyMoving){enemy.group.rotation.y+=THREE.MathUtils.clamp(turn,-.18*delta,.18*delta);enemy.group.translateZ(Math.min(2.6,distance*.035)*delta);}
+      enemy.wheels.forEach(w=>{w.rotation.x=enemyMoving?Math.sin(performance.now()*.012)*.4:0;});
+      const fireDelay=missionId>=9?2450:missionId>=6?2850:missionId>=3?3300:3900;
+      if(distance<155&&performance.now()-enemy.lastShot>fireDelay){
+        enemy.lastShot=performance.now();
+        radioCallout(targetInfo.isPlayer?'زیر آتش هستید! تانک دشمن شما را هدف گرفته است.':'خودروی پشتیبانی مورد حمله قرار گرفته است!',true);
+        playDistantBattleSound('gunfire'); playEnemyTankShotSound(enemy.soundClass); fireShell(enemy,true,target);
+      }
+    }
+
+    // Friendly squad drives the full route; independent turrets engage nearby hostiles.
+    updateBattlefieldAmbience();
+    const now=performance.now();
+    for(let i=0;i<allies.length;i++){
+      const ally=allies[i]; if(ally.disabled)continue;
+      let target=null,nearest=Infinity;
+      for(const enemy of enemies){if(enemy.disabled||enemy.captured)continue;const d=ally.group.position.distanceTo(enemy.group.position);if(d<nearest){nearest=d;target=enemy;}}
+      ally.group.rotation.y+=THREE.MathUtils.clamp(-ally.group.rotation.y,-.32*delta,.32*delta);
+      if(ally.group.position.z<350)ally.group.translateZ((5.2+(i%2)*.65)*delta);
+      ally.group.position.x+=([-17,17,-8,8][i]-ally.group.position.x)*Math.min(1,delta*.22);
+      const moving=ally.group.position.z<350;
+      ally.wheels.forEach(w=>{w.rotation.x=moving?Math.sin(now*.012)*.4:0;});
+      if(target){
+        const dx=target.group.position.x-ally.group.position.x,dz=target.group.position.z-ally.group.position.z;
+        let aim=Math.atan2(dx,dz)-ally.group.rotation.y;
+        while(aim>Math.PI)aim-=Math.PI*2;while(aim< -Math.PI)aim+=Math.PI*2;
+        ally.turret.rotation.y+=THREE.MathUtils.clamp(aim-ally.turret.rotation.y,-1.5*delta,1.5*delta);
+        if(nearest<155&&now-ally.lastShot>2100)fireShell(ally,false);
+      }
+    }
+
+    // Shell travel uses swept segment-vs-bounds collision
+
+    // Shell travel uses swept segment-vs-bounds collision, so fast rounds cannot skip targets.
+    for (let index = shells.length - 1; index >= 0; index--) {
+      const shell = shells[index];
+      const previousPosition = shell.previousPosition.clone();
+      shell.mesh.position.addScaledVector(shell.direction, shell.speed * delta);
+      shell.life -= delta;
+      let hit = false;
+      if (shell.hostile) {
+        if(shell.targetTank&&!shell.targetTank.disabled&&segmentHitsGroup(previousPosition,shell.mesh.position,shell.targetTank.group,1.5)){
+          if(shell.targetTank===player)processShellHit(shell.mesh.position,true);else damageFriendlyTank(shell.targetTank);
+          hit=true;
+        }else if(segmentHitsGroup(previousPosition,shell.mesh.position,player.group,1.2)){
+          processShellHit(shell.mesh.position,true);hit=true;
+        }else{
+          for(const ally of allies){if(!ally.disabled&&segmentHitsGroup(previousPosition,shell.mesh.position,ally.group,1.35)){damageFriendlyTank(ally);hit=true;break;}}
+        }
+      } else {
+        for (const building of buildings) {
+          if (!building.alive) continue;
+          if (segmentHitsGroup(previousPosition, shell.mesh.position, building.group, 1.1)) {
+            playBattlefieldImpactSound(false);
+            damageBuilding(building); updateHud(); hit = true; break;
+          }
+        }
+        if (!hit) for (const enemy of enemies) {
+          if (enemy.disabled || enemy.captured) continue;
+          if (segmentHitsGroup(previousPosition, shell.mesh.position, enemy.group, 1.15)) {
+            playMetalTankImpactSound();
+            disableEnemyTank(enemy); updateHud(); hit = true; break;
+          }
+        }
+      }
+      shell.previousPosition.copy(shell.mesh.position);
+      if (hit || shell.life <= 0) { scene.remove(shell.mesh); shell.mesh.geometry.dispose(); shell.mesh.material.dispose(); shells.splice(index, 1); }
+    }
+
+    // Capture becomes available only when the hostile tank is disabled and the player is close.
+    nearbyCapture = null;
+    let nearestCaptureDistance = 14;
+    for (const enemy of enemies) {
+      if (!enemy.disabled || enemy.captured) continue;
+      const distance = player.group.position.distanceTo(enemy.group.position);
+      if (distance < nearestCaptureDistance) { nearestCaptureDistance = distance; nearbyCapture = enemy; }
+    }
+    $('capture').style.display = nearbyCapture ? 'block' : 'none';
+    updateHud();
+
+    // Original cat3d third-person follow camera offset and smooth lerp retained.
+    player.group.updateMatrixWorld(true);
+    const relativeCameraOffset = new THREE.Vector3(0, 7, -16);
+    const cameraOffset = relativeCameraOffset.applyMatrix4(player.group.matrixWorld);
+    camera.position.lerp(cameraOffset, 5 * delta);
+    if (cameraShake > 0.012) {
+      const amount = cameraShake;
+      camera.position.x += (Math.random() - 0.5) * amount * 0.72;
+      camera.position.y += (Math.random() - 0.5) * amount * 0.52;
+      camera.position.z += (Math.random() - 0.5) * amount * 0.72;
+      cameraShake *= Math.exp(-delta * 8.5);
+    } else cameraShake = 0;
+    camera.lookAt(player.group.position.x + (cameraShake ? (Math.random() - 0.5) * cameraShake * 0.18 : 0), player.group.position.y + 2, player.group.position.z);
+  }
+  // Explosions and disabled-tank fires continue animating even after the mission ends.
+  updateEffects(delta);
+  updateWreckFires();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+updateHud();
+animate();
+})();
+</script>
+</body>
+</html>
