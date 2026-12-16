@@ -192,7 +192,7 @@ public final class MainActivity extends Activity {
     private void showAbout() {
         new AlertDialog.Builder(this)
             .setTitle("درباره سازنده و عرضه‌کننده")
-            .setMessage("مانی تانک سوار\nاستودیو: MSA Game Studio\nطراح و توسعه‌دهنده: میلاد صیادی اصل\nویرایش و عرضه: MSA Game Studio\nمنبع و مالک پروژه: MSA Game Studio\nنسخه ۰٫۱٫۲")
+            .setMessage("مانی تانک سوار\nاستودیو: MSA Game Studio\nطراح و توسعه‌دهنده: میلاد صیادی اصل\nویرایش و عرضه: MSA Game Studio\nمنبع و مالک پروژه: MSA Game Studio\nنسخه ۰٫۱٫۳")
             .setPositiveButton("بستن", null)
             .show();
     }
