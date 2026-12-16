@@ -712,7 +712,7 @@ function radioCallout(message, priority = false) {
   if (!priority && now - lastRadioCalloutAt < 4200) return;
   lastRadioCalloutAt = now;
   const panel = $('radio-alert');
-  panel.textContent = 'COMMAND · ' + message.toUpperCase();
+  panel.textContent = 'فرماندهی · ' + message;
   panel.classList.toggle('warning', priority);
   panel.classList.add('visible');
   if (radioHideTimer) window.clearTimeout(radioHideTimer);
