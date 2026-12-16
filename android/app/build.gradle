@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release credentials are provided only by GitHub Actions environment variables.
+// The keystore itself is stored as an encrypted repository secret and is never committed.
+def releaseKeystorePath = System.getenv("TANKASSAULT_KEYSTORE_FILE")
+def releaseStorePassword = System.getenv("TANKASSAULT_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("TANKASSAULT_KEY_ALIAS")
+def hasReleaseSigning = [releaseKeystorePath, releaseStorePassword, releaseKeyAlias]
+        .every { it != null && !it.trim().isEmpty() }
+
+android {
+    namespace 'com.msa.tankassault'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.msa.tankassault'
+        minSdk 24
+        targetSdk 34
+        versionCode 4
+        versionName '0.1.3'
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                // The key was created with the same password as the keystore.
+                keyPassword releaseStorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
