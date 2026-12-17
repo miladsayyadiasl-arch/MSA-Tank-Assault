@@ -1,9 +1,9 @@
 name: Tank Assault Android APK
-# Rebuild after Myket compliance fixes
+# Myket review build: always create a debug APK; create a signed release APK when signing secrets are configured.
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
     paths:
       - "android/**"
       - ".github/workflows/tank-assault-android.yml"
@@ -19,6 +19,9 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      TANKASSAULT_KEYSTORE_BASE64: ${{ secrets.TANKASSAULT_KEYSTORE_BASE64 }}
+      TANKASSAULT_STORE_PASSWORD: ${{ secrets.TANKASSAULT_STORE_PASSWORD }}
+      TANKASSAULT_KEY_ALIAS: ${{ secrets.TANKASSAULT_KEY_ALIAS }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +43,20 @@ jobs:
         with:
           gradle-version: "8.9"
           cache-provider: basic
+      - name: Prepare release signing (optional)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$TANKASSAULT_KEYSTORE_BASE64" && -n "$TANKASSAULT_STORE_PASSWORD" && -n "$TANKASSAULT_KEY_ALIAS" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/tank-assault-release.jks"
+            printf '%s' "$TANKASSAULT_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            echo "RELEASE_SIGNING_READY=true" >> "$GITHUB_ENV"
+            echo "TANKASSAULT_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "Release signing secrets are not configured; only the debug APK will be produced."
+          fi
       - name: Build debug APK
         working-directory: android
         shell: bash
@@ -51,5 +68,24 @@ jobs:
         with:
           name: tank-assault-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build signed release APK
+        if: env.RELEASE_SIGNING_READY == 'true'
+        working-directory: android
+        env:
+          TANKASSAULT_KEYSTORE_FILE: ${{ env.TANKASSAULT_KEYSTORE_FILE }}
+          TANKASSAULT_STORE_PASSWORD: ${{ secrets.TANKASSAULT_STORE_PASSWORD }}
+          TANKASSAULT_KEY_ALIAS: ${{ secrets.TANKASSAULT_KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon assembleRelease
+      - name: Upload signed release APK
+        if: env.RELEASE_SIGNING_READY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tank-assault-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
